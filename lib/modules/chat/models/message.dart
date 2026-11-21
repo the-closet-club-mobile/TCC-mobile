@@ -1,4 +1,5 @@
 import 'chat_user.dart';
+import 'swap_card.dart';
 
 class ReplyPreview {
   final int id;
@@ -33,9 +34,12 @@ class Message {
   final bool isRead;
   final DateTime createdAt;
   final String attachmentName;
+  final String attachmentType;
+  final int attachmentSize;
   final String? attachmentUrl;
   final ReplyPreview? replyTo;
   final int? swapRequestId;
+  final SwapCard? swapCard;
 
   const Message({
     required this.id,
@@ -50,13 +54,33 @@ class Message {
     required this.isRead,
     required this.createdAt,
     required this.attachmentName,
+    required this.attachmentType,
+    required this.attachmentSize,
     required this.attachmentUrl,
     required this.replyTo,
     required this.swapRequestId,
+    required this.swapCard,
   });
+
+  /// Short description used in report dialogs and reply previews.
+  String get previewText {
+    switch (type) {
+      case 'location':
+        return 'Location: $placeName';
+      case 'image':
+        return 'Photo';
+      case 'file':
+        return 'Document: $attachmentName';
+      case 'swap':
+        return 'Swap request';
+      default:
+        return content;
+    }
+  }
 
   factory Message.fromJson(Map<String, dynamic> json) {
     final reply = json['reply_to'];
+    final card = json['swap_card'];
     return Message(
       id: json['id'] as int,
       sender: ChatUser.fromJson(json['sender'] as Map<String, dynamic>),
@@ -70,9 +94,12 @@ class Message {
       isRead: json['is_read'] as bool? ?? false,
       createdAt: DateTime.parse(json['created_at'] as String),
       attachmentName: json['attachment_name'] as String? ?? '',
+      attachmentType: json['attachment_type'] as String? ?? '',
+      attachmentSize: json['attachment_size'] as int? ?? 0,
       attachmentUrl: json['attachment_url'] as String?,
       replyTo: reply is Map<String, dynamic> ? ReplyPreview.fromJson(reply) : null,
       swapRequestId: json['swap_request'] as int?,
+      swapCard: card is Map<String, dynamic> ? SwapCard.fromJson(card) : null,
     );
   }
 }
