@@ -1,11 +1,15 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:the_closet_club_mobile/core/app_theme.dart';
 import 'package:the_closet_club_mobile/core/time_format.dart';
+import 'package:the_closet_club_mobile/modules/chat/dev/dev_login_dialog.dart';
 import 'package:the_closet_club_mobile/modules/chat/models/conversation.dart';
 import 'package:the_closet_club_mobile/modules/chat/screens/chat_room_screen.dart';
 import 'package:the_closet_club_mobile/modules/chat/services/chat_service.dart';
+import 'package:the_closet_club_mobile/modules/chat/widgets/new_chat_sheet.dart';
+import 'package:the_closet_club_mobile/modules/chat/widgets/user_avatar.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -51,13 +55,28 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
-  Future<void> _openRoom(Conversation c) async {
+  Future<void> _openRoom(int id, String title) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ChatRoomScreen(conversationId: c.id, title: c.other.username),
+        builder: (_) => ChatRoomScreen(conversationId: id, title: title),
       ),
     );
     if (mounted) _load(); // refresh previews and unread counts on return
+  }
+
+  Future<void> _newChat() async {
+    final result = await showModalBottomSheet<({int id, String username})>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => NewChatSheet(service: _service),
+    );
+    if (result == null || !mounted) return;
+    await _openRoom(result.id, result.username);
+  }
+
+  Future<void> _devLogin() async {
+    final ok = await showDevLoginDialog(context);
+    if (ok && mounted) _load();
   }
 
   @override
@@ -72,6 +91,12 @@ class _ChatScreenState extends State<ChatScreen> {
                 child: Text('Messages', style: Theme.of(context).textTheme.headlineSmall),
               ),
               IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+              FilledButton.icon(
+                onPressed: _newChat,
+                icon: const Icon(Icons.add),
+                label: const Text('New'),
+              ),
+              const SizedBox(width: 8),
             ],
           ),
         ),
@@ -96,6 +121,16 @@ class _ChatScreenState extends State<ChatScreen> {
                 textAlign: TextAlign.center,
               ),
             ),
+            if (_needsLogin && kDebugMode)
+              Padding(
+                padding: const EdgeInsets.only(top: 16),
+                child: Center(
+                  child: FilledButton(
+                    onPressed: _devLogin,
+                    child: const Text('Dev login (debug only)'),
+                  ),
+                ),
+              ),
           ],
         ),
       );
@@ -122,16 +157,10 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildTile(Conversation c) {
-    final avatar = c.other.avatar;
+    final preview = c.isRequest ? 'Message request · ${c.preview}' : c.preview;
     return ListTile(
-      onTap: () => _openRoom(c),
-      leading: CircleAvatar(
-        backgroundColor: AppColors.sand,
-        backgroundImage: avatar != null ? NetworkImage(avatar) : null,
-        child: avatar == null
-            ? Text(c.other.username.isEmpty ? '?' : c.other.username[0].toUpperCase())
-            : null,
-      ),
+      onTap: () => _openRoom(c.id, c.other.username),
+      leading: UserAvatar(user: c.other),
       title: Row(
         children: [
           Flexible(
@@ -143,12 +172,12 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
           if (c.other.isVerified) ...[
             const SizedBox(width: 4),
-            const Icon(Icons.verified, size: 16, color: Colors.blue),
+            const Icon(Icons.verified, size: 16, color: AppColors.forest),
           ],
         ],
       ),
       subtitle: Text(
-        c.itemName.isNotEmpty ? '${c.itemName} · ${c.preview}' : c.preview,
+        c.itemName.isNotEmpty ? '${c.itemName} · $preview' : preview,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
