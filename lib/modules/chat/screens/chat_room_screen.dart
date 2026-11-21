@@ -490,7 +490,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         child: Column(
           children: [
             Text(text, textAlign: TextAlign.center),
-            if (action != null) action,
+            ?action,
           ],
         ),
       ),

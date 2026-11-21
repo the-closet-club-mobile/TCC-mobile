@@ -113,8 +113,8 @@ class ChatService {
   Future<int> startConversation(int userId, {int? itemId, String? itemName}) async {
     final data = await _post('/conversations/start/', {
       'user_id': userId,
-      if (itemId != null) 'item_id': itemId,
-      if (itemName != null) 'item_name': itemName,
+      'item_id': ?itemId,
+      'item_name': ?itemName,
     });
     return (data as Map)['id'] as int;
   }
@@ -140,7 +140,7 @@ class ChatService {
       _post('/conversations/$conversationId/report/', {
         'reason': reason,
         'detail': detail,
-        if (messageId != null) 'message_id': messageId,
+        'message_id': ?messageId,
       });
 
   // Messages
@@ -152,7 +152,7 @@ class ChatService {
   }) async {
     final data = await _post('/conversations/$conversationId/messages/', {
       'content': content,
-      if (replyTo != null) 'reply_to': replyTo,
+      'reply_to': ?replyTo,
     });
     return Message.fromJson(data as Map<String, dynamic>);
   }
