@@ -475,7 +475,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         final m = reversed[i];
         return GestureDetector(
           onLongPress: () => _showMessageActions(m),
-          child: MessageBubble(message: m, isMine: _isMine(m)),
+          child: MessageBubble(
+            message: m,
+            isMine: _isMine(m),
+            imageHeaders: _service.authHeaders,
+          ),          
         );
       },
     );
