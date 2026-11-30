@@ -1,13 +1,20 @@
 import 'dart:async';
 
+import 'package:file_picker/file_picker.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:the_closet_club_mobile/core/app_theme.dart';
+import 'package:the_closet_club_mobile/core/time_format.dart';
 import 'package:the_closet_club_mobile/modules/chat/models/conversation.dart';
 import 'package:the_closet_club_mobile/modules/chat/models/message.dart';
+import 'package:the_closet_club_mobile/modules/chat/models/place.dart';
 import 'package:the_closet_club_mobile/modules/chat/services/chat_service.dart';
+import 'package:the_closet_club_mobile/modules/chat/widgets/attach_sheet.dart';
+import 'package:the_closet_club_mobile/modules/chat/widgets/location_sheet.dart';
 import 'package:the_closet_club_mobile/modules/chat/widgets/message_bubble.dart';
+import 'package:the_closet_club_mobile/modules/chat/widgets/quick_replies.dart';
 import 'package:the_closet_club_mobile/modules/chat/widgets/report_dialog.dart';
 import 'package:the_closet_club_mobile/modules/chat/widgets/user_avatar.dart';
 
@@ -26,7 +33,10 @@ class ChatRoomScreen extends StatefulWidget {
 }
 
 class _ChatRoomScreenState extends State<ChatRoomScreen> {
+  static const int _maxUploadBytes = 10 * 1024 * 1024;
+
   final TextEditingController _controller = TextEditingController();
+  final ImagePicker _imagePicker = ImagePicker();
   late final ChatService _service;
   Timer? _poller;
 
@@ -36,6 +46,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   bool _loading = true;
   bool _fetching = false;
   bool _sending = false;
+  bool _safetyDismissed = false;
+  String? _uploadName;
   String? _error;
 
   @override
@@ -53,6 +65,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     _controller.dispose();
     super.dispose();
   }
+
+  // Loading and helpers
 
   Future<void> _load({bool silent = false}) async {
     if (_fetching) return;
@@ -119,23 +133,134 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     return ok ?? false;
   }
 
-  bool _isMine(Message m) => m.sender.username != _info?.otherUsername;
+  bool _isMine(Message m) {
+    final me = _info?.meId;
+    if (me != null && me != 0) return m.sender.id == me;
+    return m.sender.username != _info?.otherUsername;
+  }
 
-  Future<void> _send() async {
-    final text = _controller.text.trim();
-    if (text.isEmpty || _sending) return;
+  // Sending
+
+  Future<bool> _postMessage(String text, {int? replyTo}) async {
     setState(() => _sending = true);
     try {
-      await _service.sendMessage(widget.conversationId, text, replyTo: _replyTo?.id);
-      _controller.clear();
-      if (mounted) setState(() => _replyTo = null);
+      await _service.sendMessage(widget.conversationId, text, replyTo: replyTo);
       await _load(silent: true);
+      return true;
     } on ChatException catch (e) {
       _notify(e.message);
+      return false;
     } finally {
       if (mounted) setState(() => _sending = false);
     }
   }
+
+  Future<void> _send() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty || _sending) return;
+    final ok = await _postMessage(text, replyTo: _replyTo?.id);
+    if (ok && mounted) {
+      _controller.clear();
+      setState(() => _replyTo = null);
+    }
+  }
+
+  Future<void> _openAttachMenu() async {
+    final choice = await showAttachSheet(context);
+    if (choice == null || !mounted) return;
+    switch (choice) {
+      case AttachChoice.photo:
+        await _pickImage(ImageSource.gallery);
+        break;
+      case AttachChoice.camera:
+        await _pickImage(ImageSource.camera);
+        break;
+      case AttachChoice.document:
+        await _pickDocument();
+        break;
+      case AttachChoice.location:
+        await _pickLocation();
+        break;
+    }
+  }
+
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final picked = await _imagePicker.pickImage(
+        source: source,
+        maxWidth: 2048,
+        imageQuality: 85,
+      );
+      if (picked == null) return;
+      final bytes = await picked.readAsBytes();
+      final name = picked.name.contains('.') ? picked.name : '${picked.name}.jpg';
+      await _upload(name, bytes);
+    } catch (_) {
+      _notify(source == ImageSource.camera
+          ? 'Could not open the camera.'
+          : 'Could not open the gallery.');
+    }
+  }
+
+  Future<void> _pickDocument() async {
+    try {
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt'],
+      );
+      if (result.isEmpty) return;
+      final file = result.single;
+      final bytes = await file.xFile.readAsBytes();
+      if (bytes.isEmpty) {
+        _notify('Could not read the selected file.');
+        return;
+      }
+      await _upload(file.name, bytes);
+    } catch (_) {
+      _notify('Could not open the file picker.');
+    }
+  }
+
+  Future<void> _upload(String name, List<int> bytes) async {
+    if (bytes.length > _maxUploadBytes) {
+      _notify('File is too large. Maximum size is 10 MB.');
+      return;
+    }
+    setState(() => _uploadName = name);
+    try {
+      await _service.sendAttachment(
+        widget.conversationId,
+        filename: name,
+        bytes: bytes,
+      );
+      _notify('File sent');
+      await _load(silent: true);
+    } on ChatException catch (e) {
+      _notify(e.message);
+    } finally {
+      if (mounted) setState(() => _uploadName = null);
+    }
+  }
+
+  Future<void> _pickLocation() async {
+    final place = await showModalBottomSheet<Place>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => LocationSheet(
+        service: _service,
+        conversationId: widget.conversationId,
+      ),
+    );
+    if (place == null || !mounted) return;
+    await _guard(
+      () async {
+        await _service.sendLocation(widget.conversationId, place);
+      },
+      success: 'Location sent',
+    );
+  }
+
+  // Message actions
 
   Future<void> _showMessageActions(Message m) async {
     final mine = _isMine(m);
@@ -193,29 +318,44 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     final controller = TextEditingController(text: m.content);
     final result = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Edit message'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          minLines: 1,
-          maxLines: 5,
-          maxLength: 2000,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Cancel'),
+      builder: (dialogContext) {
+        String? error;
+        return StatefulBuilder(
+          builder: (context, setLocal) => AlertDialog(
+            title: const Text('Edit message'),
+            content: TextField(
+              controller: controller,
+              autofocus: true,
+              minLines: 1,
+              maxLines: 5,
+              maxLength: 2000,
+              decoration: InputDecoration(errorText: error),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () {
+                  final text = controller.text.trim();
+                  if (text.isEmpty) {
+                    setLocal(() => error = 'Message cannot be empty.');
+                    return;
+                  }
+                  Navigator.of(dialogContext).pop(text);
+                },
+                child: const Text('Save'),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(controller.text.trim()),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+        );
+      },
     );
-    if (result == null || result.isEmpty || result == m.content) return;
-    await _guard(() => _service.editMessage(m.id, result));
+    if (result == null || result == m.content) return;
+    await _guard(() async {
+      await _service.editMessage(m.id, result);
+    });
   }
 
   Future<void> _deleteMessage(Message m) async {
@@ -297,6 +437,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     }
   }
 
+  // Build
+
   @override
   Widget build(BuildContext context) {
     final info = _info;
@@ -323,6 +465,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         children: [
           if (info != null && info.isRequest) _buildRequestBanner(info),
           if (info != null && info.itemName.isNotEmpty) _buildItemBanner(info),
+          if (!_safetyDismissed) _buildSafetyBanner(),
           Expanded(child: _buildMessages()),
           _buildComposer(),
         ],
@@ -448,6 +591,46 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     );
   }
 
+  Widget _buildSafetyBanner() {
+    return Container(
+      width: double.infinity,
+      color: AppColors.sand.withValues(alpha: 0.5),
+      padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+      child: Row(
+        children: [
+          const Icon(Icons.shield_outlined, size: 16, color: AppColors.forest),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text(
+              'Meet in public places, do not transfer funds before receiving items.',
+              style: TextStyle(fontSize: 12),
+            ),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            onPressed: () => setState(() => _safetyDismissed = true),
+            icon: const Icon(Icons.close, size: 16),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Messages interleaved with a [DateTime] marker whenever the day changes.
+  /// The list is reversed because the ListView scrolls from the bottom.
+  List<Object> _buildItems() {
+    final items = <Object>[];
+    DateTime? previous;
+    for (final m in _messages) {
+      if (previous == null || !isSameDay(previous, m.createdAt)) {
+        items.add(m.createdAt);
+      }
+      items.add(m);
+      previous = m.createdAt;
+    }
+    return items.reversed.toList();
+  }
+
   Widget _buildMessages() {
     if (_loading) return const Center(child: CircularProgressIndicator());
     if (_error != null && _messages.isEmpty) {
@@ -463,23 +646,24 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       );
     }
     if (_messages.isEmpty) {
-      return const Center(child: Text('No messages yet. Say hello!'));
+      return const Center(child: Text('Start a conversation by saying hello'));
     }
-    // Newest message at the bottom: reverse the list and the scroll direction.
-    final reversed = _messages.reversed.toList();
+    final items = _buildItems();
     return ListView.builder(
       reverse: true,
       padding: const EdgeInsets.symmetric(vertical: 8),
-      itemCount: reversed.length,
+      itemCount: items.length,
       itemBuilder: (context, i) {
-        final m = reversed[i];
+        final item = items[i];
+        if (item is DateTime) return _DaySeparator(label: formatDayLabel(item));
+        final m = item as Message;
         return GestureDetector(
           onLongPress: () => _showMessageActions(m),
           child: MessageBubble(
             message: m,
             isMine: _isMine(m),
             imageHeaders: _service.authHeaders,
-          ),          
+          ),
         );
       },
     );
@@ -539,6 +723,25 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     );
   }
 
+  Widget _buildUploadStatus() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Uploading $_uploadName...',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12),
+          ),
+          const SizedBox(height: 4),
+          const LinearProgressIndicator(),
+        ],
+      ),
+    );
+  }
+
   Widget _buildComposer() {
     final info = _info;
     if (info != null && info.blockedByMe) {
@@ -553,15 +756,26 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     if (info != null && info.blockedMe) {
       return _buildNotice('You cannot send messages in this conversation.');
     }
+    final busy = _sending || _uploadName != null;
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (_replyTo != null) _buildReplyChip(),
+          if (_uploadName != null) _buildUploadStatus(),
+          const SizedBox(height: 6),
+          QuickReplies(
+            enabled: !busy,
+            onSelected: (text) => _postMessage(text),
+          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 6, 12, 8),
+            padding: const EdgeInsets.fromLTRB(4, 6, 12, 8),
             child: Row(
               children: [
+                IconButton(
+                  onPressed: busy ? null : _openAttachMenu,
+                  icon: const Icon(Icons.add_circle_outline, color: AppColors.forest),
+                ),
                 Expanded(
                   child: TextField(
                     controller: _controller,
@@ -569,9 +783,22 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                     maxLines: 4,
                     maxLength: 2000,
                     textCapitalization: TextCapitalization.sentences,
+                    buildCounter: (
+                      context, {
+                      required currentLength,
+                      required isFocused,
+                      required maxLength,
+                    }) {
+                      final left = (maxLength ?? 2000) - currentLength;
+                      return left <= 200
+                          ? Text(
+                              '$left characters remaining',
+                              style: const TextStyle(fontSize: 11),
+                            )
+                          : null;
+                    },
                     decoration: InputDecoration(
                       hintText: 'Type a message',
-                      counterText: '',
                       filled: true,
                       fillColor: Colors.white,
                       contentPadding:
@@ -586,7 +813,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                 ),
                 const SizedBox(width: 8),
                 IconButton.filled(
-                  onPressed: _sending ? null : _send,
+                  onPressed: busy ? null : _send,
                   style: IconButton.styleFrom(backgroundColor: AppColors.forest),
                   icon: _sending
                       ? const SizedBox(
@@ -602,6 +829,29 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               ],
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DaySeparator extends StatelessWidget {
+  final String label;
+
+  const _DaySeparator({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+      child: Row(
+        children: [
+          const Expanded(child: Divider()),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Text(label, style: const TextStyle(fontSize: 12)),
+          ),
+          const Expanded(child: Divider()),
         ],
       ),
     );
