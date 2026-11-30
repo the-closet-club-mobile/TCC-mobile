@@ -49,7 +49,7 @@ class MessageBubble extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (message.replyTo != null) _buildReply(foreground),
+              if (message.hasReply) _buildReply(foreground),              
               _buildBody(foreground),
               const SizedBox(height: 4),
               Padding(
@@ -66,7 +66,7 @@ class MessageBubble extends StatelessWidget {
   }
 
   Widget _buildReply(Color foreground) {
-    final reply = message.replyTo!;
+    final reply = message.replyTo;
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 6),
@@ -75,25 +75,34 @@ class MessageBubble extends StatelessWidget {
         color: foreground.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(8),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            reply.sender,
-            style: TextStyle(
-              color: foreground,
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
+      child: reply == null
+          ? Text(
+              'Original message unavailable',
+              style: TextStyle(
+                color: foreground,
+                fontSize: 12,
+                fontStyle: FontStyle.italic,
+              ),
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  reply.sender,
+                  style: TextStyle(
+                    color: foreground,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  reply.preview,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: foreground, fontSize: 12),
+                ),
+              ],
             ),
-          ),
-          Text(
-            reply.preview,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: foreground, fontSize: 12),
-          ),
-        ],
-      ),
     );
   }
 

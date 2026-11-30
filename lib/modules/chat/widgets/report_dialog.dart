@@ -63,6 +63,10 @@ class _ReportDialogState extends State<_ReportDialog> {
   }
 
   Future<void> _submit() async {
+    if (_reason == 'lainnya' && _detail.text.trim().isEmpty) {
+      setState(() => _error = 'Please describe the problem when choosing "Other".');
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
