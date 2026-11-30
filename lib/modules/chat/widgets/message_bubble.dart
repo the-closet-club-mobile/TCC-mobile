@@ -17,6 +17,8 @@ class MessageBubble extends StatelessWidget {
   final bool swapBlocked;
   final bool swapBusy;
   final SwapActionCallback? onSwapAction;
+  final VoidCallback? onSwapViewCloset;
+  final VoidCallback? onSwapProposeItem;  
 
   const MessageBubble({
     super.key,
@@ -27,6 +29,8 @@ class MessageBubble extends StatelessWidget {
     this.swapBlocked = false,
     this.swapBusy = false,
     this.onSwapAction,
+    this.onSwapViewCloset,
+    this.onSwapProposeItem,    
   });
 
   @override
@@ -145,6 +149,8 @@ class MessageBubble extends StatelessWidget {
           swapBlocked: swapBlocked,
           busy: swapBusy,
           onAction: onSwapAction,
+          onViewCloset: onSwapViewCloset,
+          onProposeItem: onSwapProposeItem,          
         );
       default:
         return Text(message.content, style: TextStyle(color: foreground));

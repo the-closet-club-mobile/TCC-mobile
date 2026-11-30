@@ -14,6 +14,11 @@ class SwapCardView extends StatelessWidget {
   final bool busy;
   final SwapActionCallback? onAction;
 
+  /// Hooks for the Closet and Swap modules. They are shown to the recipient of
+  /// a pending request and wired up when those modules are integrated.
+  final VoidCallback? onViewCloset;
+  final VoidCallback? onProposeItem;
+
   const SwapCardView({
     super.key,
     required this.title,
@@ -22,6 +27,8 @@ class SwapCardView extends StatelessWidget {
     this.swapBlocked = false,
     this.busy = false,
     this.onAction,
+    this.onViewCloset,
+    this.onProposeItem,
   });
 
   static const Color _danger = Color(0xFFB3261E);
@@ -105,15 +112,20 @@ class SwapCardView extends StatelessWidget {
         else ...[
           ClipRRect(
             borderRadius: BorderRadius.circular(8),
-            child: item.photo == null
-                ? placeholder
-                : Image.network(
-                    item.photo!,
-                    height: 100,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stack) => placeholder,
-                  ),
+            child: Container(
+              height: 100,
+              width: double.infinity,
+              color: AppColors.sand.withValues(alpha: 0.35),
+              child: item.photo == null
+                  ? placeholder
+                  : Image.network(
+                      item.photo!,
+                      height: 100,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stack) => placeholder,
+                    ),
+            ),
           ),
           const SizedBox(height: 4),
           Text(
@@ -148,28 +160,35 @@ class SwapCardView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 'Status: ${data.statusLabel}',
                 style: const TextStyle(fontWeight: FontWeight.bold),
               ),
-              Flexible(
+              const SizedBox(width: 12),
+              Expanded(
                 child: Text(
                   'Requester: ${data.requester}',
+                  textAlign: TextAlign.end,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12),
                 ),
               ),
             ],
           ),
-          if (data.topUpSummary.isNotEmpty)
+          if (data.topUpSummary.isNotEmpty) ...[
+            const SizedBox(height: 2),
             Text(data.topUpSummary, style: const TextStyle(fontSize: 12)),
-          if (data.cancellationRequestedBy != null)
+          ],
+          if (data.cancellationRequestedBy != null) ...[
+            const SizedBox(height: 2),
             Text(
               'Cancellation requested by ${data.cancellationRequestedBy} and awaiting response.',
               style: const TextStyle(fontSize: 12, color: _warning),
             ),
+          ],
         ],
       ),
     );
@@ -178,15 +197,29 @@ class SwapCardView extends StatelessWidget {
   // Actions
 
   Widget _note(String text, {Color? color}) {
-    return Text(
-      text,
-      style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: color),
+    return SizedBox(
+      width: double.infinity,
+      child: Text(
+        text,
+        style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: color),
+      ),
     );
   }
 
   Widget _primary(String label, String action) {
     return FilledButton(
       onPressed: busy || onAction == null ? null : () => onAction!(action, label),
+      child: Text(label),
+    );
+  }
+
+  Widget _outlined(String label, VoidCallback? onPressed) {
+    return OutlinedButton(
+      onPressed: busy ? null : onPressed,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.forest,
+        side: const BorderSide(color: AppColors.forest),
+      ),
       child: Text(label),
     );
   }
@@ -217,7 +250,13 @@ class SwapCardView extends StatelessWidget {
     switch (data.status) {
       case 'pending':
         if (isRecipient) {
-          children.add(_note('Choose a counter item from the Swap tab, or decline.'));
+          if (!swapBlocked) {
+            children.add(_outlined('View Closet', onViewCloset));
+            children.add(FilledButton(
+              onPressed: busy ? null : onProposeItem,
+              child: const Text('Propose Item'),
+            ));
+          }
           children.add(_danger_('Decline', 'decline'));
         } else if (isSender) {
           children.add(_note('Waiting for the recipient to select a counter item or decline.'));
