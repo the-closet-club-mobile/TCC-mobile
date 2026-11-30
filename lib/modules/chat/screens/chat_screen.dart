@@ -8,79 +8,55 @@ import 'package:the_closet_club_mobile/modules/chat/dev/dev_login_dialog.dart';
 import 'package:the_closet_club_mobile/modules/chat/models/conversation.dart';
 import 'package:the_closet_club_mobile/modules/chat/screens/chat_room_screen.dart';
 import 'package:the_closet_club_mobile/modules/chat/services/chat_service.dart';
+import 'package:the_closet_club_mobile/modules/chat/state/conversations_provider.dart';
 import 'package:the_closet_club_mobile/modules/chat/widgets/new_chat_sheet.dart';
 import 'package:the_closet_club_mobile/modules/chat/widgets/user_avatar.dart';
 
-class ChatScreen extends StatefulWidget {
+/// Chat tab. The provider is scoped to this screen so the shared app skeleton stays untouched.
+class ChatScreen extends StatelessWidget {
   const ChatScreen({super.key});
 
   @override
-  State<ChatScreen> createState() => _ChatScreenState();
+  Widget build(BuildContext context) {
+    return ChangeNotifierProvider(
+      create: (ctx) => ConversationsProvider(ChatService(ctx.read<CookieRequest>())),
+      child: const _ConversationListView(),
+    );
+  }
 }
 
-class _ChatScreenState extends State<ChatScreen> {
-  late final ChatService _service;
-  List<Conversation> _conversations = [];
-  bool _loading = true;
-  String? _error;
-  bool _needsLogin = false;
+class _ConversationListView extends StatelessWidget {
+  const _ConversationListView();
 
-  @override
-  void initState() {
-    super.initState();
-    _service = ChatService(context.read<CookieRequest>());
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-      _needsLogin = false;
-    });
-    try {
-      final items = await _service.fetchConversations();
-      if (!mounted) return;
-      setState(() {
-        _conversations = items;
-        _loading = false;
-      });
-    } on ChatException catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _needsLogin = e.unauthorized;
-        _error = e.message;
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _openRoom(int id, String title) async {
+  Future<void> _openRoom(BuildContext context, int id, String title) async {
+    final provider = context.read<ConversationsProvider>();
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => ChatRoomScreen(conversationId: id, title: title),
       ),
     );
-    if (mounted) _load(); // refresh previews and unread counts on return
+    provider.load(silent: true); // refresh previews and unread counts on return
   }
 
-  Future<void> _newChat() async {
+  Future<void> _newChat(BuildContext context) async {
+    final service = ChatService(context.read<CookieRequest>());
     final result = await showModalBottomSheet<({int id, String username})>(
       context: context,
       isScrollControlled: true,
-      builder: (_) => NewChatSheet(service: _service),
+      builder: (_) => NewChatSheet(service: service),
     );
-    if (result == null || !mounted) return;
-    await _openRoom(result.id, result.username);
+    if (result == null || !context.mounted) return;
+    await _openRoom(context, result.id, result.username);
   }
 
-  Future<void> _devLogin() async {
+  Future<void> _devLogin(BuildContext context) async {
     final ok = await showDevLoginDialog(context);
-    if (ok && mounted) _load();
+    if (ok && context.mounted) context.read<ConversationsProvider>().load();
   }
 
   @override
   Widget build(BuildContext context) {
+    final provider = context.watch<ConversationsProvider>();
     return Column(
       children: [
         Padding(
@@ -90,9 +66,12 @@ class _ChatScreenState extends State<ChatScreen> {
               Expanded(
                 child: Text('Messages', style: Theme.of(context).textTheme.headlineSmall),
               ),
-              IconButton(onPressed: _load, icon: const Icon(Icons.refresh)),
+              IconButton(
+                onPressed: () => provider.load(silent: true),
+                icon: const Icon(Icons.refresh),
+              ),
               FilledButton.icon(
-                onPressed: _newChat,
+                onPressed: () => _newChat(context),
                 icon: const Icon(Icons.add),
                 label: const Text('New'),
               ),
@@ -100,33 +79,54 @@ class _ChatScreenState extends State<ChatScreen> {
             ],
           ),
         ),
-        Expanded(child: _buildContent()),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          child: TextField(
+            onChanged: provider.setQuery,
+            decoration: InputDecoration(
+              hintText: 'Search conversations',
+              prefixIcon: const Icon(Icons.search),
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.symmetric(vertical: 8),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+        ),
+        Expanded(child: _buildContent(context, provider)),
       ],
     );
   }
 
-  Widget _buildContent() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+  Widget _buildContent(BuildContext context, ConversationsProvider provider) {
+    if (provider.loading) return const Center(child: CircularProgressIndicator());
 
     // ListView keeps pull-to-refresh working for the message states too.
-    if (_error != null) {
+    Future<void> refresh() => provider.load(silent: true);
+
+    if (provider.error != null) {
       return RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: refresh,
         child: ListView(
           children: [
             const SizedBox(height: 120),
             Center(
               child: Text(
-                _needsLogin ? 'Please log in from the Account tab to see your chats.' : _error!,
+                provider.needsLogin
+                    ? 'Please log in from the Account tab to see your chats.'
+                    : provider.error!,
                 textAlign: TextAlign.center,
               ),
             ),
-            if (_needsLogin && kDebugMode)
+            if (provider.needsLogin && kDebugMode)
               Padding(
                 padding: const EdgeInsets.only(top: 16),
                 child: Center(
                   child: FilledButton(
-                    onPressed: _devLogin,
+                    onPressed: () => _devLogin(context),
                     child: const Text('Dev login (debug only)'),
                   ),
                 ),
@@ -135,31 +135,35 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
       );
     }
-    if (_conversations.isEmpty) {
+
+    final items = provider.visible;
+    if (items.isEmpty) {
       return RefreshIndicator(
-        onRefresh: _load,
+        onRefresh: refresh,
         child: ListView(
-          children: const [
-            SizedBox(height: 120),
-            Center(child: Text('No conversations yet.')),
+          children: [
+            const SizedBox(height: 120),
+            Center(
+              child: Text(provider.isEmpty ? 'No conversations yet.' : 'No results found'),
+            ),
           ],
         ),
       );
     }
     return RefreshIndicator(
-      onRefresh: _load,
+      onRefresh: refresh,
       child: ListView.separated(
-        itemCount: _conversations.length,
+        itemCount: items.length,
         separatorBuilder: (_, _) => const Divider(height: 1),
-        itemBuilder: (context, i) => _buildTile(_conversations[i]),
+        itemBuilder: (context, i) => _buildTile(context, items[i]),
       ),
     );
   }
 
-  Widget _buildTile(Conversation c) {
+  Widget _buildTile(BuildContext context, Conversation c) {
     final preview = c.isRequest ? 'Message request · ${c.preview}' : c.preview;
     return ListTile(
-      onTap: () => _openRoom(c.id, c.other.username),
+      onTap: () => _openRoom(context, c.id, c.other.username),
       leading: UserAvatar(user: c.other),
       title: Row(
         children: [
