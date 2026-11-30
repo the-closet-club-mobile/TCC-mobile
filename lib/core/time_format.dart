@@ -14,3 +14,21 @@ String formatClock(DateTime time) {
   final m = local.minute.toString().padLeft(2, '0');
   return '$h:$m';
 }
+
+const List<String> _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+bool isSameDay(DateTime a, DateTime b) {
+  final x = a.toLocal();
+  final y = b.toLocal();
+  return x.year == y.year && x.month == y.month && x.day == y.day;
+}
+
+/// "Today" for the current day, otherwise "20 Nov 2026".
+String formatDayLabel(DateTime time) {
+  final local = time.toLocal();
+  if (isSameDay(local, DateTime.now())) return 'Today';
+  return '${local.day} ${_months[local.month - 1]} ${local.year}';
+}

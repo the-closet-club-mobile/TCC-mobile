@@ -164,6 +164,21 @@ class ChatService {
 
   Future<void> deleteMessage(int messageId) => _post('/messages/$messageId/delete/');
 
+  // Swap card actions
+
+  /// Runs accept, decline, cancel, keep, start or complete on a swap request.
+  /// Returns the notice text produced by the server.
+  Future<String> swapAction(
+    int conversationId,
+    int swapRequestId,
+    String action,
+  ) async {
+    final data = await _post(
+      '/conversations/$conversationId/swap/$swapRequestId/$action/',
+    );
+    return (data as Map)['notice']?.toString() ?? '';
+  }  
+
   // Locations
 
   Future<List<Place>> searchPlaces(
