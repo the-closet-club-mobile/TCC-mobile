@@ -46,6 +46,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   bool _loading = true;
   bool _fetching = false;
   bool _sending = false;
+  bool _swapBusy = false;  
   bool _safetyDismissed = false;
   String? _uploadName;
   String? _error;
@@ -368,6 +369,27 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     await _guard(() => _service.deleteMessage(m.id), success: 'Message deleted');
   }
 
+  Future<void> _onSwapAction(Message m, String action, String label) async {
+    final card = m.swapCard;
+    if (card == null || _swapBusy) return;
+    final ok = await _confirm(
+      '$label?',
+      'This updates the swap request for both people.',
+      label,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _swapBusy = true);
+    try {
+      final notice = await _service.swapAction(widget.conversationId, card.id, action);
+      _notify(notice.isEmpty ? 'Swap updated' : notice);
+      await _load(silent: true);
+    } on ChatException catch (e) {
+      _notify(e.message);
+    } finally {
+      if (mounted) setState(() => _swapBusy = false);
+    }
+  }  
+
   Future<void> _reportMessage(Message m) async {
     final info = _info;
     if (info == null) return;
@@ -663,6 +685,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             message: m,
             isMine: _isMine(m),
             imageHeaders: _service.authHeaders,
+            meId: _info?.meId ?? 0,
+            swapBlocked: (_info?.blockedByMe ?? false) || (_info?.blockedMe ?? false),
+            swapBusy: _swapBusy,
+            onSwapAction: (action, label) => _onSwapAction(m, action, label),
           ),
         );
       },

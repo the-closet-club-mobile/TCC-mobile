@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:the_closet_club_mobile/core/app_theme.dart';
 import 'package:the_closet_club_mobile/core/time_format.dart';
 import 'package:the_closet_club_mobile/modules/chat/models/message.dart';
-import 'package:the_closet_club_mobile/modules/chat/models/swap_card.dart';
+import 'package:the_closet_club_mobile/modules/chat/widgets/swap_card_view.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class MessageBubble extends StatelessWidget {
@@ -12,14 +12,22 @@ class MessageBubble extends StatelessWidget {
   /// Session cookie headers, needed to load chat images served behind login.
   final Map<String, String> imageHeaders;
 
+  /// Id of the logged in user, used to pick the right swap card actions.
+  final int meId;
+  final bool swapBlocked;
+  final bool swapBusy;
+  final SwapActionCallback? onSwapAction;
+
   const MessageBubble({
     super.key,
     required this.message,
     required this.isMine,
     this.imageHeaders = const {},
+    this.meId = 0,
+    this.swapBlocked = false,
+    this.swapBusy = false,
+    this.onSwapAction,
   });
-
-  static const Color _warning = Color(0xFF8A5A00);
 
   @override
   Widget build(BuildContext context) {
@@ -130,7 +138,14 @@ class MessageBubble extends StatelessWidget {
           foreground,
         );
       case 'swap':
-        return _buildSwapCard();
+        return SwapCardView(
+          title: message.content,
+          card: message.swapCard,
+          meId: meId,
+          swapBlocked: swapBlocked,
+          busy: swapBusy,
+          onAction: onSwapAction,
+        );
       default:
         return Text(message.content, style: TextStyle(color: foreground));
     }
