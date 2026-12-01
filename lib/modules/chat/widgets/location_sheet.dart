@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:the_closet_club_mobile/modules/chat/models/place.dart';
 import 'package:the_closet_club_mobile/modules/chat/services/chat_service.dart';
+import 'package:the_closet_club_mobile/core/app_theme.dart';
 
 const List<(String, String)> _categories = [
   ('', 'All'),
@@ -121,7 +122,7 @@ class _LocationSheetState extends State<LocationSheet> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(_error!, style: const TextStyle(color: Colors.red)),
+                child: Text(_error!, style: const TextStyle(color: AppColors.danger)),
               ),
             Expanded(
               child: _loading

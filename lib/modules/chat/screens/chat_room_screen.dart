@@ -547,7 +547,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   Widget _buildRequestBanner(ConversationInfo info) {
     return Container(
       width: double.infinity,
-      color: Colors.white,
+      color: AppColors.surface,
       padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -705,7 +705,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     return SafeArea(
       child: Container(
         width: double.infinity,
-        color: Colors.white,
+        color: AppColors.surface,
         padding: const EdgeInsets.all(12),
         child: Column(
           children: [
@@ -832,7 +832,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                     decoration: InputDecoration(
                       hintText: 'Type a message',
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: AppColors.surface,
                       contentPadding:
                           const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                       border: OutlineInputBorder(
@@ -853,10 +853,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: AppColors.cream,
                           ),
                         )
-                      : const Icon(Icons.send, color: Colors.white),
+                      : const Icon(Icons.send, color: AppColors.cream),
                 ),
               ],
             ),

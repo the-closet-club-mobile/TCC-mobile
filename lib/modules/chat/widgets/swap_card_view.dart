@@ -31,8 +31,8 @@ class SwapCardView extends StatelessWidget {
     this.onProposeItem,
   });
 
-  static const Color _danger = Color(0xFFB3261E);
-  static const Color _warning = Color(0xFF8A5A00);
+  static const Color _danger = AppColors.danger;
+  static const Color _warning = AppColors.warning;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +40,7 @@ class SwapCardView extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.sand),
       ),

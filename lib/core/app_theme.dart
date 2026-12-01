@@ -6,6 +6,9 @@ class AppColors {
   static const Color ink = Color(0xFF292923);
   static const Color cream = Color(0xFFF8F3E9);
   static const Color forest = Color(0xFF344536);
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color danger = Color(0xFFB3261E);
+  static const Color warning = Color(0xFF8A5A00);  
 }
 
 class AppTheme {
