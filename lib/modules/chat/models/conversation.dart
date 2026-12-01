@@ -42,7 +42,7 @@ class Conversation {
 /// Header information returned together with the messages of a room.
 class ConversationInfo {
   final int id;
-  final int meId;  
+  final int meId;
   final ChatUser other;
   final int? itemId;
   final String itemName;
@@ -53,7 +53,7 @@ class ConversationInfo {
 
   const ConversationInfo({
     required this.id,
-    required this.meId,    
+    required this.meId,
     required this.other,
     required this.itemId,
     required this.itemName,
@@ -68,7 +68,7 @@ class ConversationInfo {
   factory ConversationInfo.fromJson(Map<String, dynamic> json) {
     return ConversationInfo(
       id: json['id'] as int,
-      meId: json['me_id'] as int? ?? 0,      
+      meId: json['me_id'] as int? ?? 0,
       other: ChatUser.fromJson(json['other'] as Map<String, dynamic>),
       itemId: json['item_id'] as int?,
       itemName: json['item_name'] as String? ?? '',

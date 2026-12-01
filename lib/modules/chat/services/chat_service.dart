@@ -48,7 +48,9 @@ class ChatService {
       final detail = data['detail'].toString();
       final unauthorized = detail.toLowerCase().contains('credentials');
       throw ChatException(
-        unauthorized ? 'Your session has expired. Please log in again.' : detail,
+        unauthorized
+            ? 'Your session has expired. Please log in again.'
+            : detail,
         unauthorized: unauthorized,
       );
     }
@@ -67,7 +69,10 @@ class ChatService {
     return _checkError(data);
   }
 
-  Future<dynamic> _post(String path, [Map<String, dynamic> body = const {}]) async {
+  Future<dynamic> _post(
+    String path, [
+    Map<String, dynamic> body = const {},
+  ]) async {
     dynamic data;
     try {
       data = await request.postJson(_url(path), jsonEncode(body));
@@ -97,7 +102,9 @@ class ChatService {
       throw const ChatException('Unexpected response from the server.');
     }
     return RoomData(
-      info: ConversationInfo.fromJson(data['conversation'] as Map<String, dynamic>),
+      info: ConversationInfo.fromJson(
+        data['conversation'] as Map<String, dynamic>,
+      ),
       messages: (data['messages'] as List)
           .map((e) => Message.fromJson(e as Map<String, dynamic>))
           .toList(),
@@ -115,7 +122,11 @@ class ChatService {
   }
 
   /// Opens (or creates) a conversation and returns its id.
-  Future<int> startConversation(int userId, {int? itemId, String? itemName}) async {
+  Future<int> startConversation(
+    int userId, {
+    int? itemId,
+    String? itemName,
+  }) async {
     final data = await _post('/conversations/start/', {
       'user_id': userId,
       'item_id': ?itemId,
@@ -141,12 +152,11 @@ class ChatService {
     required String reason,
     String detail = '',
     int? messageId,
-  }) =>
-      _post('/conversations/$conversationId/report/', {
-        'reason': reason,
-        'detail': detail,
-        'message_id': ?messageId,
-      });
+  }) => _post('/conversations/$conversationId/report/', {
+    'reason': reason,
+    'detail': detail,
+    'message_id': ?messageId,
+  });
 
   // Messages
 
@@ -163,11 +173,14 @@ class ChatService {
   }
 
   Future<Message> editMessage(int messageId, String content) async {
-    final data = await _post('/messages/$messageId/edit/', {'content': content});
+    final data = await _post('/messages/$messageId/edit/', {
+      'content': content,
+    });
     return Message.fromJson(data as Map<String, dynamic>);
   }
 
-  Future<void> deleteMessage(int messageId) => _post('/messages/$messageId/delete/');
+  Future<void> deleteMessage(int messageId) =>
+      _post('/messages/$messageId/delete/');
 
   // Swap card actions
 
@@ -182,7 +195,7 @@ class ChatService {
       '/conversations/$conversationId/swap/$swapRequestId/$action/',
     );
     return (data as Map)['notice']?.toString() ?? '';
-  }  
+  }
 
   // Locations
 
@@ -221,12 +234,15 @@ class ChatService {
   }) async {
     dynamic data;
     try {
-      final req = http.MultipartRequest(
-        'POST',
-        Uri.parse(_url('/conversations/$conversationId/attach/')),
-      )
-        ..headers.addAll(authHeaders)
-        ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: filename));
+      final req =
+          http.MultipartRequest(
+              'POST',
+              Uri.parse(_url('/conversations/$conversationId/attach/')),
+            )
+            ..headers.addAll(authHeaders)
+            ..files.add(
+              http.MultipartFile.fromBytes('file', bytes, filename: filename),
+            );
       final streamed = await req.send();
       data = jsonDecode(await streamed.stream.bytesToString());
     } catch (_) {

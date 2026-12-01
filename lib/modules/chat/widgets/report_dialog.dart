@@ -65,7 +65,9 @@ class _ReportDialogState extends State<_ReportDialog> {
 
   Future<void> _submit() async {
     if (_reason == 'lainnya' && _detail.text.trim().isEmpty) {
-      setState(() => _error = 'Please describe the problem when choosing "Other".');
+      setState(
+        () => _error = 'Please describe the problem when choosing "Other".',
+      );
       return;
     }
     setState(() {
@@ -113,7 +115,9 @@ class _ReportDialogState extends State<_ReportDialog> {
                   ChoiceChip(
                     label: Text(text),
                     selected: _reason == value,
-                    onSelected: _busy ? null : (_) => setState(() => _reason = value),
+                    onSelected: _busy
+                        ? null
+                        : (_) => setState(() => _reason = value),
                   ),
               ],
             ),

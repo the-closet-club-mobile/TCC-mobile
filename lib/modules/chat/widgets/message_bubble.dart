@@ -18,7 +18,7 @@ class MessageBubble extends StatelessWidget {
   final bool swapBusy;
   final SwapActionCallback? onSwapAction;
   final VoidCallback? onSwapViewCloset;
-  final VoidCallback? onSwapProposeItem;  
+  final VoidCallback? onSwapProposeItem;
 
   const MessageBubble({
     super.key,
@@ -30,7 +30,7 @@ class MessageBubble extends StatelessWidget {
     this.swapBusy = false,
     this.onSwapAction,
     this.onSwapViewCloset,
-    this.onSwapProposeItem,    
+    this.onSwapProposeItem,
   });
 
   @override
@@ -61,7 +61,7 @@ class MessageBubble extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (message.hasReply) _buildReply(foreground),              
+              if (message.hasReply) _buildReply(foreground),
               _buildBody(foreground),
               const SizedBox(height: 4),
               Padding(
@@ -124,7 +124,9 @@ class MessageBubble extends StatelessWidget {
       children: [
         Icon(icon, size: 18, color: color),
         const SizedBox(width: 6),
-        Flexible(child: Text(text, style: TextStyle(color: color))),
+        Flexible(
+          child: Text(text, style: TextStyle(color: color)),
+        ),
       ],
     );
   }
@@ -150,7 +152,7 @@ class MessageBubble extends StatelessWidget {
           busy: swapBusy,
           onAction: onSwapAction,
           onViewCloset: onSwapViewCloset,
-          onProposeItem: onSwapProposeItem,          
+          onProposeItem: onSwapProposeItem,
         );
       default:
         return Text(message.content, style: TextStyle(color: foreground));
@@ -185,7 +187,11 @@ class MessageBubble extends StatelessWidget {
             height: 64,
             width: double.infinity,
             color: AppColors.sand.withValues(alpha: 0.5),
-            child: const Icon(Icons.location_on, size: 30, color: AppColors.forest),
+            child: const Icon(
+              Icons.location_on,
+              size: 30,
+              color: AppColors.forest,
+            ),
           ),
           Padding(
             padding: const EdgeInsets.all(12),
@@ -217,7 +223,8 @@ class MessageBubble extends StatelessWidget {
 
   Widget _buildImage(Color foreground) {
     final url = message.attachmentUrl;
-    if (url == null) return _iconLine(Icons.image_outlined, 'Photo', foreground);
+    if (url == null)
+      return _iconLine(Icons.image_outlined, 'Photo', foreground);
     return ClipRRect(
       borderRadius: BorderRadius.circular(10),
       child: Image.network(
@@ -231,14 +238,18 @@ class MessageBubble extends StatelessWidget {
                 height: 200,
                 child: Center(child: CircularProgressIndicator()),
               ),
-        errorBuilder: (context, error, stack) =>
-            _iconLine(Icons.broken_image_outlined, 'Photo unavailable', foreground),
+        errorBuilder: (context, error, stack) => _iconLine(
+          Icons.broken_image_outlined,
+          'Photo unavailable',
+          foreground,
+        ),
       ),
     );
   }
 
   String _formatSize(int bytes) {
-    if (bytes >= 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    if (bytes >= 1024 * 1024)
+      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
     if (bytes >= 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
     return '$bytes B';
   }
@@ -251,10 +262,17 @@ class MessageBubble extends StatelessWidget {
       children: [
         if (message.isEdited)
           Text('edited · ', style: TextStyle(color: muted, fontSize: 10)),
-        Text(formatClock(message.createdAt), style: TextStyle(color: muted, fontSize: 10)),
+        Text(
+          formatClock(message.createdAt),
+          style: TextStyle(color: muted, fontSize: 10),
+        ),
         if (isMine) ...[
           const SizedBox(width: 4),
-          Icon(message.isRead ? Icons.done_all : Icons.done, size: 12, color: muted),
+          Icon(
+            message.isRead ? Icons.done_all : Icons.done,
+            size: 12,
+            color: muted,
+          ),
         ],
       ],
     );

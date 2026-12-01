@@ -56,10 +56,12 @@ class SwapCard {
       requester: json['requester'] as String? ?? '',
       senderId: json['sender_id'] as int? ?? 0,
       recipientId: json['recipient_id'] as int? ?? 0,
-      requestedItem:
-          requested is Map<String, dynamic> ? SwapItem.fromJson(requested) : null,
-      offeredItem:
-          offered is Map<String, dynamic> ? SwapItem.fromJson(offered) : null,
+      requestedItem: requested is Map<String, dynamic>
+          ? SwapItem.fromJson(requested)
+          : null,
+      offeredItem: offered is Map<String, dynamic>
+          ? SwapItem.fromJson(offered)
+          : null,
       topUpSummary: json['top_up_summary'] as String? ?? '',
       cancellationRequestedById: json['cancellation_requested_by_id'] as int?,
       cancellationRequestedBy: json['cancellation_requested_by'] as String?,

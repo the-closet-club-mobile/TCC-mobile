@@ -46,8 +46,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   bool _loading = true;
   bool _fetching = false;
   bool _sending = false;
-  bool _expired = false;  
-  bool _swapBusy = false;  
+  bool _expired = false;
+  bool _swapBusy = false;
   bool _safetyDismissed = false;
   String? _uploadName;
   String? _error;
@@ -58,7 +58,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     _service = ChatService(context.read<CookieRequest>());
     _load();
     // Same idea as the web version: poll for new messages.
-    _poller = Timer.periodic(const Duration(seconds: 4), (_) => _load(silent: true));
+    _poller = Timer.periodic(
+      const Duration(seconds: 4),
+      (_) => _load(silent: true),
+    );
   }
 
   @override
@@ -104,7 +107,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
 
   void _notify(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   /// Runs an API action, reports errors, and refreshes the room afterwards.
@@ -202,12 +206,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       );
       if (picked == null) return;
       final bytes = await picked.readAsBytes();
-      final name = picked.name.contains('.') ? picked.name : '${picked.name}.jpg';
+      final name = picked.name.contains('.')
+          ? picked.name
+          : '${picked.name}.jpg';
       await _upload(name, bytes);
     } catch (_) {
-      _notify(source == ImageSource.camera
-          ? 'Could not open the camera.'
-          : 'Could not open the gallery.');
+      _notify(
+        source == ImageSource.camera
+            ? 'Could not open the camera.'
+            : 'Could not open the gallery.',
+      );
     }
   }
 
@@ -215,7 +223,16 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     try {
       final result = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt'],
+        allowedExtensions: const [
+          'pdf',
+          'doc',
+          'docx',
+          'xls',
+          'xlsx',
+          'ppt',
+          'pptx',
+          'txt',
+        ],
       );
       if (result.isEmpty) return;
       final file = result.single;
@@ -261,12 +278,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       ),
     );
     if (place == null || !mounted) return;
-    await _guard(
-      () async {
-        await _service.sendLocation(widget.conversationId, place);
-      },
-      success: 'Location sent',
-    );
+    await _guard(() async {
+      await _service.sendLocation(widget.conversationId, place);
+    }, success: 'Location sent');
   }
 
   // Message actions
@@ -374,7 +388,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       'Yes, delete',
     );
     if (!ok) return;
-    await _guard(() => _service.deleteMessage(m.id), success: 'Message deleted');
+    await _guard(
+      () => _service.deleteMessage(m.id),
+      success: 'Message deleted',
+    );
   }
 
   Future<void> _onSwapAction(Message m, String action, String label) async {
@@ -388,7 +405,11 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     if (!ok || !mounted) return;
     setState(() => _swapBusy = true);
     try {
-      final notice = await _service.swapAction(widget.conversationId, card.id, action);
+      final notice = await _service.swapAction(
+        widget.conversationId,
+        card.id,
+        action,
+      );
       _notify(notice.isEmpty ? 'Swap updated' : notice);
       await _load(silent: true);
     } on ChatException catch (e) {
@@ -396,7 +417,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     } finally {
       if (mounted) setState(() => _swapBusy = false);
     }
-  }  
+  }
 
   Future<void> _reportMessage(Message m) async {
     final info = _info;
@@ -481,12 +502,18 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             PopupMenuButton<String>(
               onSelected: _onMenu,
               itemBuilder: (_) => [
-                const PopupMenuItem(value: 'report', child: Text('Report user')),
+                const PopupMenuItem(
+                  value: 'report',
+                  child: Text('Report user'),
+                ),
                 PopupMenuItem(
                   value: info.blockedByMe ? 'unblock' : 'block',
                   child: Text(info.blockedByMe ? 'Unblock' : 'Block user'),
                 ),
-                const PopupMenuItem(value: 'delete', child: Text('Delete conversation')),
+                const PopupMenuItem(
+                  value: 'delete',
+                  child: Text('Delete conversation'),
+                ),
               ],
             ),
         ],
@@ -608,7 +635,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Item being discussed', style: TextStyle(fontSize: 11)),
+                const Text(
+                  'Item being discussed',
+                  style: TextStyle(fontSize: 11),
+                ),
                 Text(
                   info.itemName,
                   overflow: TextOverflow.ellipsis,
@@ -658,7 +688,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
         style: TextStyle(color: AppColors.danger),
       ),
     );
-  }  
+  }
 
   /// Messages interleaved with a [DateTime] marker whenever the day changes.
   /// The list is reversed because the ListView scrolls from the bottom.
@@ -708,7 +738,8 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             isMine: _isMine(m),
             imageHeaders: _service.authHeaders,
             meId: _info?.meId ?? 0,
-            swapBlocked: (_info?.blockedByMe ?? false) || (_info?.blockedMe ?? false),
+            swapBlocked:
+                (_info?.blockedByMe ?? false) || (_info?.blockedMe ?? false),
             swapBusy: _swapBusy,
             onSwapAction: (action, label) => _onSwapAction(m, action, label),
             onSwapViewCloset: () => _notify(
@@ -716,7 +747,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             ),
             onSwapProposeItem: () => _notify(
               'Choosing a counter item opens here once the Swap module is integrated.',
-            ),            
+            ),
           ),
         );
       },
@@ -747,7 +778,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       padding: const EdgeInsets.fromLTRB(10, 6, 4, 6),
       decoration: BoxDecoration(
         color: AppColors.sand.withValues(alpha: 0.5),
-        border: const Border(left: BorderSide(color: AppColors.forest, width: 4)),
+        border: const Border(
+          left: BorderSide(color: AppColors.forest, width: 4),
+        ),
       ),
       child: Row(
         children: [
@@ -757,7 +790,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               children: [
                 Text(
                   'Replying to ${_isMine(m) ? 'yourself' : m.sender.username}',
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 Text(
                   m.previewText,
@@ -828,7 +864,10 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               children: [
                 IconButton(
                   onPressed: busy ? null : _openAttachMenu,
-                  icon: const Icon(Icons.add_circle_outline, color: AppColors.forest),
+                  icon: const Icon(
+                    Icons.add_circle_outline,
+                    color: AppColors.forest,
+                  ),
                 ),
                 Expanded(
                   child: TextField(
@@ -837,26 +876,29 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                     maxLines: 4,
                     maxLength: 2000,
                     textCapitalization: TextCapitalization.sentences,
-                    buildCounter: (
-                      context, {
-                      required currentLength,
-                      required isFocused,
-                      required maxLength,
-                    }) {
-                      final left = (maxLength ?? 2000) - currentLength;
-                      return left <= 200
-                          ? Text(
-                              '$left characters remaining',
-                              style: const TextStyle(fontSize: 11),
-                            )
-                          : null;
-                    },
+                    buildCounter:
+                        (
+                          context, {
+                          required currentLength,
+                          required isFocused,
+                          required maxLength,
+                        }) {
+                          final left = (maxLength ?? 2000) - currentLength;
+                          return left <= 200
+                              ? Text(
+                                  '$left characters remaining',
+                                  style: const TextStyle(fontSize: 11),
+                                )
+                              : null;
+                        },
                     decoration: InputDecoration(
                       hintText: 'Type a message',
                       filled: true,
                       fillColor: AppColors.surface,
-                      contentPadding:
-                          const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(24),
                         borderSide: BorderSide.none,
@@ -868,7 +910,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                 const SizedBox(width: 8),
                 IconButton.filled(
                   onPressed: busy ? null : _send,
-                  style: IconButton.styleFrom(backgroundColor: AppColors.forest),
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppColors.forest,
+                  ),
                   icon: _sending
                       ? const SizedBox(
                           width: 18,

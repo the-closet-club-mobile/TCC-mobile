@@ -79,7 +79,9 @@ class _NewChatSheetState extends State<NewChatSheet> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: SizedBox(
         height: MediaQuery.of(context).size.height * 0.7,
         child: Column(
@@ -106,31 +108,34 @@ class _NewChatSheetState extends State<NewChatSheet> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(_error!, style: const TextStyle(color: AppColors.danger)),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: AppColors.danger),
+                ),
               ),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : _users.isEmpty
-                      ? Center(
-                          child: Text(
-                            _query.isEmpty
-                                ? 'No other users yet'
-                                : 'No users found with that name',
-                          ),
-                        )
-                      : ListView.builder(
-                          itemCount: _users.length,
-                          itemBuilder: (context, i) {
-                            final user = _users[i];
-                            return ListTile(
-                              leading: UserAvatar(user: user),
-                              title: Text(user.username),
-                              trailing: const Icon(Icons.chat_bubble_outline),
-                              onTap: () => _start(user),
-                            );
-                          },
-                        ),
+                  ? Center(
+                      child: Text(
+                        _query.isEmpty
+                            ? 'No other users yet'
+                            : 'No users found with that name',
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: _users.length,
+                      itemBuilder: (context, i) {
+                        final user = _users[i];
+                        return ListTile(
+                          leading: UserAvatar(user: user),
+                          title: Text(user.username),
+                          trailing: const Icon(Icons.chat_bubble_outline),
+                          onTap: () => _start(user),
+                        );
+                      },
+                    ),
             ),
           ],
         ),

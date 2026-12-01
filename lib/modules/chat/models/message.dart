@@ -59,7 +59,7 @@ class Message {
     required this.attachmentSize,
     required this.attachmentUrl,
     required this.replyTo,
-    required this.hasReply,    
+    required this.hasReply,
     required this.swapRequestId,
     required this.swapCard,
   });
@@ -99,8 +99,10 @@ class Message {
       attachmentType: json['attachment_type'] as String? ?? '',
       attachmentSize: json['attachment_size'] as int? ?? 0,
       attachmentUrl: json['attachment_url'] as String?,
-      replyTo: reply is Map<String, dynamic> ? ReplyPreview.fromJson(reply) : null,
-      hasReply: json['has_reply'] as bool? ?? false,      
+      replyTo: reply is Map<String, dynamic>
+          ? ReplyPreview.fromJson(reply)
+          : null,
+      hasReply: json['has_reply'] as bool? ?? false,
       swapRequestId: json['swap_request'] as int?,
       swapCard: card is Map<String, dynamic> ? SwapCard.fromJson(card) : null,
     );
