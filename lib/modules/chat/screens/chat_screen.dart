@@ -106,9 +106,9 @@ class _ConversationListView extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context, ConversationsProvider provider) {
-    if (provider.loading)
+    if (provider.loading) {
       return const Center(child: CircularProgressIndicator());
-
+    }
     // ListView keeps pull-to-refresh working for the message states too.
     Future<void> refresh() => provider.load(silent: true);
 
