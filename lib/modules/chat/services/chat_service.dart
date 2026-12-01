@@ -46,9 +46,10 @@ class ChatService {
   dynamic _checkError(dynamic data) {
     if (data is Map && data.containsKey('detail')) {
       final detail = data['detail'].toString();
+      final unauthorized = detail.toLowerCase().contains('credentials');
       throw ChatException(
-        detail,
-        unauthorized: detail.toLowerCase().contains('credentials'),
+        unauthorized ? 'Your session has expired. Please log in again.' : detail,
+        unauthorized: unauthorized,
       );
     }
     return data;
@@ -58,6 +59,8 @@ class ChatService {
     dynamic data;
     try {
       data = await request.get(_url(path));
+    } on FormatException {
+      throw const ChatException('Unexpected response from the server.');
     } catch (_) {
       throw const ChatException('Could not reach the server.');
     }
@@ -68,6 +71,8 @@ class ChatService {
     dynamic data;
     try {
       data = await request.postJson(_url(path), jsonEncode(body));
+    } on FormatException {
+      throw const ChatException('Unexpected response from the server.');
     } catch (_) {
       throw const ChatException('Could not reach the server.');
     }

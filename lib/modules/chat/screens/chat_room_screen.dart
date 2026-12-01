@@ -46,6 +46,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
   bool _loading = true;
   bool _fetching = false;
   bool _sending = false;
+  bool _expired = false;  
   bool _swapBusy = false;  
   bool _safetyDismissed = false;
   String? _uploadName;
@@ -83,7 +84,14 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       });
     } on ChatException catch (e) {
       if (!mounted) return;
-      if (!silent || _info == null) {
+      if (e.unauthorized) {
+        _poller?.cancel();
+        setState(() {
+          _expired = true;
+          _error = e.message;
+          _loading = false;
+        });
+      } else if (!silent || _info == null) {
         setState(() {
           _error = e.message;
           _loading = false;
@@ -488,6 +496,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           if (info != null && info.isRequest) _buildRequestBanner(info),
           if (info != null && info.itemName.isNotEmpty) _buildItemBanner(info),
           if (!_safetyDismissed) _buildSafetyBanner(),
+          if (_expired) _buildExpiredBanner(),
           Expanded(child: _buildMessages()),
           _buildComposer(),
         ],
@@ -637,6 +646,19 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
       ),
     );
   }
+
+  Widget _buildExpiredBanner() {
+    return Container(
+      width: double.infinity,
+      color: AppColors.danger.withValues(alpha: 0.12),
+      padding: const EdgeInsets.all(10),
+      child: const Text(
+        'Your session has expired. Please log in again.',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: AppColors.danger),
+      ),
+    );
+  }  
 
   /// Messages interleaved with a [DateTime] marker whenever the day changes.
   /// The list is reversed because the ListView scrolls from the bottom.
