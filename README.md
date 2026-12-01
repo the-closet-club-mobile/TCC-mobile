@@ -4,7 +4,7 @@
 
 The Closet Club (TCC) Mobile adalah versi *mobile* dari platform media sosial dan barter busana The Closet Club yang menghubungkan para pecinta gaya hidup berkelanjutan (*sustainable living*). Aplikasi ini dibangun dengan Flutter dan terhubung ke situs web TCC dari Proyek Tengah Semester melalui *web service* Django REST Framework, sehingga pertukaran pakaian (*swap/barter*), lemari digital (*digital closet*), inspirasi *outfit feed*, dan komunikasi langsung dapat diakses langsung dari ponsel.
 
-[**Situs Web The Closet Club**](https://faiz-yusuf51-the-closet-club.pws.cs.ui.ac.id) · [**Desain Figma**](-)
+[**Situs Web The Closet Club**](https://faiz-yusuf51-the-closet-club.pws.cs.ui.ac.id) · [**Desain Figma**](https://www.figma.com/design/36o8v7Kpihl96GwMuIg4Of/TCC?node-id=333-2249&t=ZflLifSc8F03UHF3-1)
 
 ---
 
@@ -98,13 +98,27 @@ Karena situs web dan aplikasi *mobile* memakai basis data yang sama, pesan yang 
 
 Seluruh *endpoint* hanya dapat diakses setelah login. Pengguna yang bukan peserta percakapan menerima respons 404, dan pengguna yang saling memblokir menerima respons 403 saat mengirim pesan.
 
-### Daftar Endpoint Modul Closet                                                                                                               
-                                                                                                                                                                                                                                                                            
-| Method | Endpoint | Fungsi |                                                                                                                 
-|---|---|---|                                                                                                                                  
-| GET | `/closet/api/items/` | Daftar pakaian milik pengguna yang sedang login, terbaru lebih dulu. |                                          
-| GET | `/closet/api/items/<id>/` | Detail satu pakaian milik pengguna (milik orang lain menerima 404). |                                      
-                                                                                                                                                                                                                                                                                      
+### Daftar Endpoint Modul Accounts
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/api/accounts/users/` | Daftar seluruh pengguna yang terdaftar, diurutkan berdasarkan username. |
+| GET, PUT, PATCH | `/api/accounts/profile/` | Melihat dan memperbarui profil pengguna yang sedang login (wajib login). |
+| GET | `/api/accounts/users/<username>/` | Detail profil publik pengguna berdasarkan username. |
+| GET | `/api/accounts/users/<username>/reviews/` | Daftar ulasan (review) yang diterima oleh pengguna tertentu, terbaru lebih dulu. |
+| GET | `/api/accounts/verification/` | Melihat status pengajuan verifikasi akun pengguna yang sedang login (wajib login). |
+
+Endpoint `/api/accounts/profile/` dan `/api/accounts/verification/` hanya dapat diakses setelah login. Endpoint autentikasi (login, register, logout), pengajuan verifikasi, hapus akun, serta tambah dan ubah ulasan menyusul sebelum pengumpulan akhir.
+
+---
+
+### Daftar Endpoint Modul Closet
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | /closet/api/items/ | Daftar pakaian milik pengguna yang sedang login, terbaru lebih dulu. |
+| GET | /closet/api/items/<id>/ | Detail satu pakaian milik pengguna (milik orang lain menerima 404). |
+
 Seluruh *endpoint* hanya dapat diakses setelah login. Endpoint tambah, ubah, hapus, dan ubah status pakaian menyusul sebelum pengumpulan akhir.
 
 ---
@@ -179,7 +193,7 @@ flutter run
 
 Referensi desain purwarupa (*wireframe* dan *high-fidelity mockups*) aplikasi The Closet Club tersedia pada tautan Figma berikut:
 
-[**Buka Desain The Closet Club di Figma**](-)
+[**Buka Desain The Closet Club di Figma**](https://www.figma.com/design/36o8v7Kpihl96GwMuIg4Of/TCC?node-id=333-2249&t=ZflLifSc8F03UHF3-1)
 
 ---
 
