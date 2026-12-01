@@ -13,7 +13,11 @@ class QuickReplies extends StatelessWidget {
   final ValueChanged<String> onSelected;
   final bool enabled;
 
-  const QuickReplies({super.key, required this.onSelected, this.enabled = true});
+  const QuickReplies({
+    super.key,
+    required this.onSelected,
+    this.enabled = true,
+  });
 
   @override
   Widget build(BuildContext context) {

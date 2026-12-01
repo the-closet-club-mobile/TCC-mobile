@@ -19,7 +19,8 @@ class ChatScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (ctx) => ConversationsProvider(ChatService(ctx.read<CookieRequest>())),
+      create: (ctx) =>
+          ConversationsProvider(ChatService(ctx.read<CookieRequest>())),
       child: const _ConversationListView(),
     );
   }
@@ -64,7 +65,10 @@ class _ConversationListView extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text('Messages', style: Theme.of(context).textTheme.headlineSmall),
+                child: Text(
+                  'Messages',
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
               ),
               IconButton(
                 onPressed: () => provider.load(silent: true),
@@ -87,7 +91,7 @@ class _ConversationListView extends StatelessWidget {
               hintText: 'Search conversations',
               prefixIcon: const Icon(Icons.search),
               filled: true,
-              fillColor: Colors.white,
+              fillColor: AppColors.surface,
               contentPadding: const EdgeInsets.symmetric(vertical: 8),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
@@ -102,8 +106,9 @@ class _ConversationListView extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context, ConversationsProvider provider) {
-    if (provider.loading) return const Center(child: CircularProgressIndicator());
-
+    if (provider.loading) {
+      return const Center(child: CircularProgressIndicator());
+    }
     // ListView keeps pull-to-refresh working for the message states too.
     Future<void> refresh() => provider.load(silent: true);
 
@@ -144,7 +149,9 @@ class _ConversationListView extends StatelessWidget {
           children: [
             const SizedBox(height: 120),
             Center(
-              child: Text(provider.isEmpty ? 'No conversations yet.' : 'No results found'),
+              child: Text(
+                provider.isEmpty ? 'No conversations yet.' : 'No results found',
+              ),
             ),
           ],
         ),
@@ -189,7 +196,10 @@ class _ConversationListView extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          Text(formatChatTime(c.lastTime), style: const TextStyle(fontSize: 12)),
+          Text(
+            formatChatTime(c.lastTime),
+            style: const TextStyle(fontSize: 12),
+          ),
           if (c.unread > 0)
             Container(
               margin: const EdgeInsets.only(top: 4),

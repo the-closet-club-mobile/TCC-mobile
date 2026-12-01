@@ -61,9 +61,10 @@ class ConversationsProvider extends ChangeNotifier {
       error = null;
       needsLogin = false;
     } on ChatException catch (e) {
-      if (!silent || _all.isEmpty) {
+      if (!silent || _all.isEmpty || e.unauthorized) {
         error = e.message;
         needsLogin = e.unauthorized;
+        if (e.unauthorized) _all = [];
       }
     } finally {
       loading = false;

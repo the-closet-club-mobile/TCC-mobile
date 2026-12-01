@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:the_closet_club_mobile/modules/chat/models/place.dart';
 import 'package:the_closet_club_mobile/modules/chat/services/chat_service.dart';
+import 'package:the_closet_club_mobile/core/app_theme.dart';
 
 const List<(String, String)> _categories = [
   ('', 'All'),
@@ -74,7 +75,9 @@ class _LocationSheetState extends State<LocationSheet> {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: SizedBox(
         height: MediaQuery.of(context).size.height * 0.7,
         child: Column(
@@ -82,7 +85,10 @@ class _LocationSheetState extends State<LocationSheet> {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text('Send location', style: Theme.of(context).textTheme.headlineSmall),
+              child: Text(
+                'Send location',
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -100,7 +106,10 @@ class _LocationSheetState extends State<LocationSheet> {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  FilledButton(onPressed: _loading ? null : _search, child: const Text('Search')),
+                  FilledButton(
+                    onPressed: _loading ? null : _search,
+                    child: const Text('Search'),
+                  ),
                 ],
               ),
             ),
@@ -121,26 +130,43 @@ class _LocationSheetState extends State<LocationSheet> {
             if (_error != null)
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text(_error!, style: const TextStyle(color: Colors.red)),
+                child: Text(
+                  _error!,
+                  style: const TextStyle(color: AppColors.danger),
+                ),
               ),
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
                   : _results.isEmpty
-                      ? Center(child: Text(_searched ? 'Place not found' : 'Search for a meeting place'))
-                      : ListView.builder(
-                          itemCount: _results.length,
-                          itemBuilder: (context, i) {
-                            final place = _results[i];
-                            return ListTile(
-                              leading: const Icon(Icons.location_on_outlined),
-                              title: Text(place.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                              subtitle: Text(place.address, maxLines: 2, overflow: TextOverflow.ellipsis),
-                              trailing: const Text('Send'),
-                              onTap: () => Navigator.of(context).pop(place),
-                            );
-                          },
-                        ),
+                  ? Center(
+                      child: Text(
+                        _searched
+                            ? 'Place not found'
+                            : 'Search for a meeting place',
+                      ),
+                    )
+                  : ListView.builder(
+                      itemCount: _results.length,
+                      itemBuilder: (context, i) {
+                        final place = _results[i];
+                        return ListTile(
+                          leading: const Icon(Icons.location_on_outlined),
+                          title: Text(
+                            place.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            place.address,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: const Text('Send'),
+                          onTap: () => Navigator.of(context).pop(place),
+                        );
+                      },
+                    ),
             ),
           ],
         ),

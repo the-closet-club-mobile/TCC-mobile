@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:the_closet_club_mobile/modules/chat/services/chat_service.dart';
+import 'package:the_closet_club_mobile/core/app_theme.dart';
 
 const List<(String, String)> _reasons = [
   ('spam', 'Spam or promotion'),
@@ -64,7 +65,9 @@ class _ReportDialogState extends State<_ReportDialog> {
 
   Future<void> _submit() async {
     if (_reason == 'lainnya' && _detail.text.trim().isEmpty) {
-      setState(() => _error = 'Please describe the problem when choosing "Other".');
+      setState(
+        () => _error = 'Please describe the problem when choosing "Other".',
+      );
       return;
     }
     setState(() {
@@ -112,7 +115,9 @@ class _ReportDialogState extends State<_ReportDialog> {
                   ChoiceChip(
                     label: Text(text),
                     selected: _reason == value,
-                    onSelected: _busy ? null : (_) => setState(() => _reason = value),
+                    onSelected: _busy
+                        ? null
+                        : (_) => setState(() => _reason = value),
                   ),
               ],
             ),
@@ -127,7 +132,7 @@ class _ReportDialogState extends State<_ReportDialog> {
               ),
             ),
             if (_error != null)
-              Text(_error!, style: const TextStyle(color: Colors.red)),
+              Text(_error!, style: const TextStyle(color: AppColors.danger)),
           ],
         ),
       ),

@@ -31,8 +31,8 @@ class SwapCardView extends StatelessWidget {
     this.onProposeItem,
   });
 
-  static const Color _danger = Color(0xFFB3261E);
-  static const Color _warning = Color(0xFF8A5A00);
+  static const Color _danger = AppColors.danger;
+  static const Color _warning = AppColors.warning;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +40,7 @@ class SwapCardView extends StatelessWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.sand),
       ),
@@ -145,9 +145,21 @@ class SwapCardView extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: _itemTile('Requested', data.requestedItem, 'Item unavailable')),
+          Expanded(
+            child: _itemTile(
+              'Requested',
+              data.requestedItem,
+              'Item unavailable',
+            ),
+          ),
           const SizedBox(width: 12),
-          Expanded(child: _itemTile('Offered', data.offeredItem, 'No counter item yet')),
+          Expanded(
+            child: _itemTile(
+              'Offered',
+              data.offeredItem,
+              'No counter item yet',
+            ),
+          ),
         ],
       ),
     );
@@ -201,14 +213,20 @@ class SwapCardView extends StatelessWidget {
       width: double.infinity,
       child: Text(
         text,
-        style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: color),
+        style: TextStyle(
+          fontSize: 12,
+          fontStyle: FontStyle.italic,
+          color: color,
+        ),
       ),
     );
   }
 
   Widget _primary(String label, String action) {
     return FilledButton(
-      onPressed: busy || onAction == null ? null : () => onAction!(action, label),
+      onPressed: busy || onAction == null
+          ? null
+          : () => onAction!(action, label),
       child: Text(label),
     );
   }
@@ -226,7 +244,9 @@ class SwapCardView extends StatelessWidget {
 
   Widget _danger_(String label, String action) {
     return OutlinedButton(
-      onPressed: busy || onAction == null ? null : () => onAction!(action, label),
+      onPressed: busy || onAction == null
+          ? null
+          : () => onAction!(action, label),
       style: OutlinedButton.styleFrom(
         foregroundColor: _danger,
         side: BorderSide(color: _danger.withValues(alpha: 0.5)),
@@ -241,10 +261,12 @@ class SwapCardView extends StatelessWidget {
     final children = <Widget>[];
 
     if (swapBlocked) {
-      children.add(_note(
-        'Chat is blocked. New offers and offer agreements are disabled; '
-        'already agreed transactions can still be completed or cancelled.',
-      ));
+      children.add(
+        _note(
+          'Chat is blocked. New offers and offer agreements are disabled; '
+          'already agreed transactions can still be completed or cancelled.',
+        ),
+      );
     }
 
     switch (data.status) {
@@ -252,14 +274,20 @@ class SwapCardView extends StatelessWidget {
         if (isRecipient) {
           if (!swapBlocked) {
             children.add(_outlined('View Closet', onViewCloset));
-            children.add(FilledButton(
-              onPressed: busy ? null : onProposeItem,
-              child: const Text('Propose Item'),
-            ));
+            children.add(
+              FilledButton(
+                onPressed: busy ? null : onProposeItem,
+                child: const Text('Propose Item'),
+              ),
+            );
           }
           children.add(_danger_('Decline', 'decline'));
         } else if (isSender) {
-          children.add(_note('Waiting for the recipient to select a counter item or decline.'));
+          children.add(
+            _note(
+              'Waiting for the recipient to select a counter item or decline.',
+            ),
+          );
           children.add(_danger_('Cancel request', 'cancel'));
         }
         break;
@@ -268,7 +296,11 @@ class SwapCardView extends StatelessWidget {
           if (!swapBlocked) children.add(_primary('Agree', 'accept'));
           children.add(_danger_('Decline offer', 'decline'));
         } else if (isRecipient) {
-          children.add(_note('Waiting for the requester to confirm or decline the counter offer.'));
+          children.add(
+            _note(
+              'Waiting for the requester to confirm or decline the counter offer.',
+            ),
+          );
         }
         break;
       case 'accepted':
@@ -276,11 +308,15 @@ class SwapCardView extends StatelessWidget {
         final requestedBy = data.cancellationRequestedById;
         if (requestedBy != null) {
           if (requestedBy == meId) {
-            children.add(_note(
-              "Your cancellation request was sent. Waiting for the other party's response.",
-            ));
+            children.add(
+              _note(
+                "Your cancellation request was sent. Waiting for the other party's response.",
+              ),
+            );
           } else {
-            children.add(_note('The other party requested cancellation.', color: _warning));
+            children.add(
+              _note('The other party requested cancellation.', color: _warning),
+            );
             children.add(_danger_('Approve cancellation', 'cancel'));
             children.add(_primary('Continue swap', 'keep'));
           }
@@ -288,12 +324,15 @@ class SwapCardView extends StatelessWidget {
           children.add(_primary('Start exchange', 'start'));
           children.add(_danger_('Request cancellation', 'cancel'));
         } else {
-          final confirmed = (isSender && data.senderConfirmed) ||
+          final confirmed =
+              (isSender && data.senderConfirmed) ||
               (isRecipient && data.recipientConfirmed);
           if (confirmed) {
-            children.add(_note(
-              'Your completion confirmation has been recorded; waiting for the other party.',
-            ));
+            children.add(
+              _note(
+                'Your completion confirmation has been recorded; waiting for the other party.',
+              ),
+            );
           } else {
             children.add(_primary('Confirm exchanged', 'complete'));
           }
@@ -301,7 +340,11 @@ class SwapCardView extends StatelessWidget {
         }
         break;
       case 'completed':
-        children.add(_note('Exchange completed. Both items have been marked as exchanged.'));
+        children.add(
+          _note(
+            'Exchange completed. Both items have been marked as exchanged.',
+          ),
+        );
         break;
       case 'declined':
         children.add(_note('This request has been declined.'));
