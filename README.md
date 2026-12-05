@@ -152,6 +152,21 @@ Seluruh *endpoint* hanya dapat diakses setelah login. Endpoint tambah, ubah, hap
 
 ---
 
+### Daftar Endpoint Modul Swap
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/swap/api/items/` | Mengambil barang pengguna lain yang tersedia untuk barter; barang yang sudah direservasi dan pengguna yang saling memblokir tidak ditampilkan. |
+| POST | `/swap/api/requests/` | Mengajukan swap dengan JSON `{"requested_item": <id>}`. Permintaan aktif yang sama dikembalikan tanpa membuat duplikat. |
+| GET | `/swap/api/requests/incoming/` | Mengambil permintaan swap masuk milik pengguna yang sedang login. |
+| GET | `/swap/api/requests/outgoing/` | Mengambil permintaan swap keluar milik pengguna yang sedang login. |
+
+Seluruh endpoint Swap wajib login. Dari tab Swap, pengguna memilih **New swap**, memilih barang, lalu mengonfirmasi pengajuan. Backend memakai logika pengajuan yang sama dengan website dan membuat kartu Swap di Chat. Setelah berhasil, aplikasi memuat ulang tab Outgoing. Pemilihan barang penukar belum tersedia pada tahap ini.
+
+Endpoint daftar barang dan pengajuan memerlukan backend yang sudah memuat perubahan API terbaru. Untuk mencoba dengan backend lokal melalui Android Emulator, gunakan `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000`.
+
+---
+
 ## Teknologi dan API
 
 ### Teknologi yang Digunakan (*Technology Stack*)

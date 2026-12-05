@@ -2,8 +2,8 @@ class SwapRequest {
   final int id;
   final int sender;
   final int recipient;
-  final int offeredItem;
-  final int requestedItem;
+  final int? offeredItem;
+  final int? requestedItem;
   final String status;
 
   SwapRequest({
