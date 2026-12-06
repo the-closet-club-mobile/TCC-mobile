@@ -5,6 +5,7 @@ import 'package:the_closet_club_mobile/core/api_config.dart';
 
 import '../models/swap_request.dart';
 import '../models/swap_item.dart';
+import '../models/counter_offer_options.dart';
 
 class SwapException implements Exception {
   final String message;
@@ -66,6 +67,31 @@ class SwapService {
       throw const SwapException('Unexpected response from the server.');
     }
     return data['created'] as bool;
+  }
+
+  Future<CounterOfferOptions> getCounterOfferOptions(int requestId) async {
+    final data = await _fetch('requests/$requestId/counter/');
+    try {
+      return CounterOfferOptions.fromJson(data as Map<String, dynamic>);
+    } on TypeError {
+      throw const SwapException('Unexpected counter-offer data from the server.');
+    }
+  }
+
+  Future<void> sendCounterOffer(
+    int requestId, {
+    required int itemId,
+    required String topUpPayer,
+    String? topUpAmount,
+  }) async {
+    final data = await _fetch('requests/$requestId/counter/', body: {
+      'offered_item': itemId,
+      'top_up_payer': topUpPayer,
+      if (topUpPayer != 'none') 'top_up_amount': topUpAmount,
+    });
+    if (data is! Map || data['id'] != requestId || data['status'] != 'countered') {
+      throw const SwapException('Unexpected response from the server.');
+    }
   }
 
   Future<List<SwapRequest>> getSwapRequests(String type) async {
