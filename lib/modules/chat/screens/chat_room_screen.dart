@@ -17,6 +17,7 @@ import 'package:the_closet_club_mobile/modules/chat/widgets/message_bubble.dart'
 import 'package:the_closet_club_mobile/modules/chat/widgets/quick_replies.dart';
 import 'package:the_closet_club_mobile/modules/chat/widgets/report_dialog.dart';
 import 'package:the_closet_club_mobile/modules/chat/widgets/user_avatar.dart';
+import 'package:the_closet_club_mobile/modules/swap/screens/counter_offer_screen.dart';
 
 class ChatRoomScreen extends StatefulWidget {
   final int conversationId;
@@ -419,6 +420,32 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
     }
   }
 
+  Future<void> _onSwapProposeItem(Message m) async {
+    final card = m.swapCard;
+    final info = _info;
+    if (card == null || info == null || _swapBusy || _expired) return;
+    if (card.status != 'pending' ||
+        info.meId != card.recipientId ||
+        info.blockedByMe ||
+        info.blockedMe) {
+      return;
+    }
+
+    setState(() => _swapBusy = true);
+    try {
+      final sent = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => CounterOfferScreen(requestId: card.id),
+        ),
+      );
+      if (!mounted || sent != true) return;
+      _notify('Counter-offer sent. Waiting for the requester to agree.');
+      await _load(silent: true);
+    } finally {
+      if (mounted) setState(() => _swapBusy = false);
+    }
+  }
+
   Future<void> _reportMessage(Message m) async {
     final info = _info;
     if (info == null) return;
@@ -745,9 +772,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             onSwapViewCloset: () => _notify(
               'The closet opens here once the Closet module is integrated.',
             ),
-            onSwapProposeItem: () => _notify(
-              'Choosing a counter item opens here once the Swap module is integrated.',
-            ),
+            onSwapProposeItem: () => _onSwapProposeItem(m),
           ),
         );
       },
