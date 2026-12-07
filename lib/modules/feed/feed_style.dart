@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Colors taken from the web feed (static/css/feed.css).
 class FeedColors {
   static const Color card = Color(0xFFFBFAF8);
   static const Color line = Color(0xFFE4D8C6);
