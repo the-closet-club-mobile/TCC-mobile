@@ -13,16 +13,26 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  // Tab yang sedang aktif. Berubah saat user menekan menu bawah.
+  // Tab yang sedang aktif (0 = Feed, 4 = Account).
   int _index = 0;
 
-  final List<Widget> _pages = const [
-    FeedScreen(),
-    ClosetScreen(),
-    SwapScreen(),
-    ChatScreen(),
-    AuthScreen(),
-  ];
+  late final List<Widget> _pages;
+
+  @override
+  void initState() {
+    super.initState();
+    _pages = [
+      const FeedScreen(),
+      const ClosetScreen(),
+      const SwapScreen(),
+      const ChatScreen(),
+      AuthScreen(
+        onLoginSuccess: () {
+          setState(() => _index = 0);
+        },
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
