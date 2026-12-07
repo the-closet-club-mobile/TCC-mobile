@@ -19,21 +19,33 @@ class ClothingCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: SizedBox(
-                width: double.infinity,
-                child: photo == null
-                    ? const ColoredBox(
-                        color: AppColors.sand,
-                        child: Icon(Icons.checkroom, size: 40),
-                      )
-                    : Image.network(
-                        photo,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const ColoredBox(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  photo == null
+                      ? const ColoredBox(
                           color: AppColors.sand,
-                          child: Icon(Icons.broken_image_outlined),
+                          child: Icon(Icons.checkroom, size: 40),
+                        )
+                      : Image.network(
+                          photo,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const ColoredBox(
+                            color: AppColors.sand,
+                            child: Icon(Icons.broken_image_outlined),
+                          ),
                         ),
+                  if (item.isLocked)
+                    const Positioned(
+                      top: 6,
+                      right: 6,
+                      child: CircleAvatar(
+                        radius: 12,
+                        backgroundColor: AppColors.cream,
+                        child: Icon(Icons.lock_outline, size: 14),
                       ),
+                    ),
+                ],
               ),
             ),
             Padding(
