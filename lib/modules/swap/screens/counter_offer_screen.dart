@@ -17,12 +17,20 @@ class CounterOfferScreen extends StatefulWidget {
 }
 
 class _CounterOfferScreenState extends State<CounterOfferScreen> {
+  final _amountFormKey = GlobalKey<FormState>();
+  final _amountController = TextEditingController();
   late final SwapService _service;
   CounterOfferOptions? _options;
   SwapItem? _selectedItem;
+  String _topUpPayer = 'none';
   bool _loading = true;
   bool _sending = false;
   String? _error;
+
+  bool get _allowsTopUp =>
+      _selectedItem != null &&
+      (_selectedItem!.status == 'top_up' ||
+          _options?.requestedItem.status == 'top_up');
 
   @override
   void initState() {
@@ -31,12 +39,30 @@ class _CounterOfferScreenState extends State<CounterOfferScreen> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  String? _validateAmount(String? value) {
+    final amount = (value ?? '').trim();
+    if (amount.isEmpty) return 'Enter the top-up amount.';
+    if (!RegExp(r'^[0-9]{1,12}$').hasMatch(amount)) {
+      return 'Use whole rupiah, up to 12 digits, without separators.';
+    }
+    if (int.parse(amount) < 1) return 'The amount must be at least Rp 1.';
+    return null;
+  }
+
   Future<void> _load() async {
     if (_sending) return;
     setState(() {
       _loading = true;
       _error = null;
       _selectedItem = null;
+      _topUpPayer = 'none';
+      _amountController.clear();
     });
     try {
       final options = await _service.getCounterOfferOptions(widget.requestId);
@@ -53,13 +79,31 @@ class _CounterOfferScreenState extends State<CounterOfferScreen> {
   Future<void> _submit() async {
     final item = _selectedItem;
     if (item == null || _sending) return;
+    final payer = _topUpPayer;
+    final hasTopUp = payer != 'none';
+    if (hasTopUp &&
+        (!_allowsTopUp ||
+            !(_amountFormKey.currentState?.validate() ?? false))) {
+      return;
+    }
+    final amount = hasTopUp ? _amountController.text.trim() : null;
+    final options = _options!;
+    final payerName = payer == 'sender'
+        ? options.senderUsername
+        : options.recipientUsername;
+    final payeeName = payer == 'sender'
+        ? options.recipientUsername
+        : options.senderUsername;
+    final topUpSummary = hasTopUp
+        ? '$payerName pays Rp $amount to $payeeName.'
+        : 'No top-up.';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Send counter-offer?'),
         content: Text(
           'Ask for ${item.name} in exchange for '
-          '${_options!.requestedItem.name}, without a top-up? '
+          '${options.requestedItem.name}? $topUpSummary '
           'The requester must agree before the pieces are reserved.',
         ),
         actions: [
@@ -80,7 +124,8 @@ class _CounterOfferScreenState extends State<CounterOfferScreen> {
       await _service.sendCounterOffer(
         widget.requestId,
         itemId: item.id,
-        topUpPayer: 'none',
+        topUpPayer: payer,
+        topUpAmount: amount,
       );
       if (!mounted) return;
       setState(() => _sending = false);
@@ -121,8 +166,6 @@ class _CounterOfferScreenState extends State<CounterOfferScreen> {
                       Text(
                         'Choose a piece from ${options.senderUsername}\'s closet.',
                       ),
-                      const SizedBox(height: 8),
-                      const Text('This offer has no top-up.'),
                       const SizedBox(height: 16),
                       if (options.items.isEmpty)
                         const Text(
@@ -158,9 +201,94 @@ class _CounterOfferScreenState extends State<CounterOfferScreen> {
                               ),
                               onTap: _sending
                                   ? null
-                                  : () => setState(() => _selectedItem = item),
+                                  : () => setState(() {
+                                      _selectedItem = item;
+                                      if (!_allowsTopUp) {
+                                        _topUpPayer = 'none';
+                                        _amountController.clear();
+                                      }
+                                    }),
                             ),
                           ),
+                      if (options.items.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        InputDecorator(
+                          decoration: const InputDecoration(
+                            labelText: 'Who pays the top-up?',
+                            border: OutlineInputBorder(),
+                          ),
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<String>(
+                              value: _topUpPayer,
+                              isExpanded: true,
+                              items: [
+                                const DropdownMenuItem(
+                                  value: 'none',
+                                  child: Text('No top-up'),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'sender',
+                                  child: Text(
+                                    '${options.senderUsername} pays',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'recipient',
+                                  child: Text(
+                                    'I (${options.recipientUsername}) pay',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                              onChanged: !_allowsTopUp || _sending
+                                  ? null
+                                  : (value) {
+                                      if (value != null) {
+                                        setState(() {
+                                          _topUpPayer = value;
+                                          if (value == 'none') {
+                                            _amountController.clear();
+                                          }
+                                        });
+                                      }
+                                    },
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _selectedItem == null
+                              ? 'Choose a piece to see top-up options.'
+                              : !_allowsTopUp
+                              ? 'Top-up is available only when either piece allows it.'
+                              : _topUpPayer == 'none'
+                              ? 'This offer has no top-up.'
+                              : 'A top-up amount is required before sending this offer.',
+                        ),
+                        if (_topUpPayer != 'none') ...[
+                          const SizedBox(height: 16),
+                          Form(
+                            key: _amountFormKey,
+                            child: TextFormField(
+                              controller: _amountController,
+                              enabled: !_sending,
+                              keyboardType: TextInputType.number,
+                              autovalidateMode:
+                                  AutovalidateMode.onUserInteraction,
+                              validator: _validateAmount,
+                              decoration: const InputDecoration(
+                                labelText: 'Top-up amount',
+                                prefixText: 'Rp ',
+                                hintText: '50000',
+                                helperText:
+                                    'Whole rupiah, without dots or commas.',
+                                border: OutlineInputBorder(),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ],
                   ],
                 ),
