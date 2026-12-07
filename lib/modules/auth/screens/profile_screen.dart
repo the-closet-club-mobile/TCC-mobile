@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:the_closet_club_mobile/core/api_config.dart';
-
+import 'package:the_closet_club_mobile/modules/auth/screens/edit_profile_screen.dart';
 typedef JsonMap = Map<String, dynamic>;
 
 class ProfileScreen extends StatefulWidget {
@@ -263,7 +263,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Baris Header Atas: Logo "Tcc." di kiri + Tombol "Edit profile" & Logout di kanan
+                  // baris Header 
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -280,14 +280,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       Row(
                         children: [
                           ElevatedButton(
-                            onPressed: () {
-                              ScaffoldMessenger.of(context)
-                                ..hideCurrentSnackBar()
-                                ..showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Edit profile screen coming next!'),
+                            onPressed: () async {
+                              final updated = await Navigator.of(context).push<bool>(
+                                MaterialPageRoute(
+                                  builder: (_) => EditProfileScreen(
+                                    initialProfile: data,
+                                    onAccountDeleted: widget.onLogoutSuccess,
                                   ),
-                                );
+                                ),
+                              );
+                              if (updated == true) {
+                                _fetchProfileData();
+                              }
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: _olivePrimary,
@@ -330,7 +334,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                   const SizedBox(height: 18),
 
-                  // 2. Kartu Profil Putih (Avatar di kiri, Info rata kiri di kanan)
+                  // Kartu Profil 
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
@@ -439,7 +443,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                   const SizedBox(height: 28),
 
-                  // 3. Bagian Reviews (Langsung di atas background cream sesuai Figma)
+                  // reviews 
                   const Text(
                     'Reviews',
                     style: TextStyle(
@@ -458,7 +462,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 14),
 
-                  // Search bar "Search reviews"
+                  // Search bar 
                   TextField(
                     onChanged: (val) => setState(() => _searchQuery = val),
                     decoration: InputDecoration(
@@ -492,7 +496,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                   const SizedBox(height: 14),
 
-                  // Filter Pills: All (n), Received, Given
+                  // Filter
                   Wrap(
                     spacing: 10,
                     runSpacing: 8,
@@ -505,7 +509,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
                   const SizedBox(height: 16),
 
-                  // Kartu-kartu Review individu
+                  // kartu Review 
                   if (displayedReviews.isEmpty)
                     Container(
                       width: double.infinity,
@@ -626,7 +630,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       );
                     }),
 
-                  // Tombol penuh "View all reviews ->" di bagian bawah
+                  // Tombol "View all reviews"
                   if (_filteredReviews.isNotEmpty) ...[
                     const SizedBox(height: 4),
                     SizedBox(
