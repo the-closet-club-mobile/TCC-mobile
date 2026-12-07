@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
-
+import 'package:the_closet_club_mobile/modules/auth/screens/profile_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -183,7 +183,13 @@ class _AuthScreenState extends State<AuthScreen> {
   @override
   Widget build(BuildContext context) {
     final request = context.watch<CookieRequest>();
-
+    if (request.loggedIn) {
+      return ProfileScreen(
+        onLogoutSuccess: () {
+          setState(() {});
+        },
+      );
+    }
     final screenWidth = MediaQuery.of(context).size.width;
     final bool isSmallPhone = screenWidth < 360;
     final double horizontalPadding = isSmallPhone ? 16.0 : 24.0;
