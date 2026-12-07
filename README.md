@@ -4,7 +4,7 @@
 
 The Closet Club (TCC) Mobile adalah versi *mobile* dari platform media sosial dan barter busana The Closet Club yang menghubungkan para pecinta gaya hidup berkelanjutan (*sustainable living*). Aplikasi ini dibangun dengan Flutter dan terhubung ke situs web TCC dari Proyek Tengah Semester melalui *web service* Django REST Framework, sehingga pertukaran pakaian (*swap/barter*), lemari digital (*digital closet*), inspirasi *outfit feed*, dan komunikasi langsung dapat diakses langsung dari ponsel.
 
-[**Situs Web The Closet Club**](https://faiz-yusuf51-the-closet-club.pws.cs.ui.ac.id) · [**Desain Figma**](-)
+[**Situs Web The Closet Club**](https://faiz-yusuf51-the-closet-club.pws.cs.ui.ac.id) · [**Desain Figma**](https://www.figma.com/design/36o8v7Kpihl96GwMuIg4Of/TCC?node-id=333-2249&t=ZflLifSc8F03UHF3-1)
 
 ---
 
@@ -55,11 +55,19 @@ Ruang personal bagi setiap pengguna terdaftar untuk menginventarisasi pakaian me
 - Pengaturan status pakaian: koleksi pribadi, tersedia untuk barter, atau sudah terbarter.
 
 ### 4. Percakapan Langsung (*Chat*) (`chat`)
-Sistem komunikasi privat antarpengguna untuk membahas detail pakaian sebelum pertukaran disepakati. Pesan diperbarui melalui polling berkala pada ruang chat, sama seperti pada versi web.
-- Daftar riwayat percakapan (*conversation list*) lengkap dengan pratinjau pesan, waktu, jumlah pesan belum dibaca, dan badge verifikasi lawan bicara.
-- Ruang obrolan (*chat room*) dengan pesan teks, balasan pesan, penanda pesan terbaca, serta penanda pesan yang telah diedit.
-- Penanganan status blokir antarpengguna sehingga pesan tidak dapat dikirim ke pengguna yang saling memblokir.
-- Rencana pengembangan hingga pengumpulan akhir: memulai percakapan baru, edit dan hapus pesan, blokir dan laporan, berbagi lokasi, serta lampiran foto dan dokumen.
+
+Modul *Chat* merupakan sarana komunikasi privat antarpengguna yang memungkinkan penyampaian informasi dan pembahasan detail pakaian sebelum proses pertukaran dilakukan. Sistem komunikasi ini menerapkan mekanisme *polling* secara berkala untuk memperbarui pesan dan informasi percakapan secara otomatis, sebagaimana diterapkan pada versi web.
+
+Fungsionalitas yang disediakan dalam modul ini meliputi:
+
+- **Pengelolaan daftar percakapan**, yang menampilkan pratinjau pesan terakhir, waktu pengiriman pesan, jumlah pesan yang belum dibaca, status verifikasi pengguna, serta penanda permintaan percakapan. Daftar ini juga dilengkapi fitur pencarian dan mekanisme pembaruan otomatis setiap 5 detik.
+- **Inisiasi percakapan**, yang memungkinkan pengguna memulai komunikasi dengan pengguna lain melalui fitur pencarian. Modul lain juga dapat mengarahkan pengguna secara langsung ke ruang percakapan tertentu melalui fungsi `openChatWithUser` pada `lib/modules/chat/chat_launcher.dart`.
+- **Pengelolaan pesan**, yang mendukung pengiriman pesan teks, pembalasan pesan, pengeditan dan penghapusan pesan, penandaan status pesan telah dibaca maupun diedit, pengelompokan pesan berdasarkan tanggal, serta penyediaan pilihan balasan cepat (*quick replies*).
+- **Berbagi informasi lokasi**, yang memungkinkan pengguna mencari dan membagikan lokasi pertemuan dengan memanfaatkan layanan OpenStreetMap Nominatim. Pencarian dilengkapi filter berdasarkan kategori lokasi, yaitu stasiun, minimarket, dan halte, serta fitur untuk membuka lokasi pada peta.
+- **Pengiriman lampiran**, yang mendukung pengunggahan gambar melalui galeri maupun pengambilan gambar menggunakan kamera, serta pengiriman dokumen dengan batas ukuran maksimal 10 MB.
+- **Integrasi proses pertukaran (*swap*)**, melalui kartu swap yang ditampilkan dalam ruang percakapan. Kartu ini menyajikan informasi barang yang diminta dan ditawarkan, status pertukaran, serta pilihan tindakan yang disesuaikan dengan peran pengguna dan tahapan pertukaran. Tindakan yang tersedia meliputi *Agree*, *Decline*, *Cancel request*, *Start exchange*, *Confirm exchanged*, *Request cancellation*, *Approve cancellation*, dan *Continue swap*. Setiap tindakan dihubungkan dengan logika bisnis pada modul Swap di Django. Integrasi tombol *View Closet* dan *Propose Item* juga dilakukan setelah integrasi dengan modul Closet dan Swap tersedia.
+- **Pengelolaan keamanan percakapan**, yang mencakup mekanisme penerimaan permintaan percakapan, pemblokiran dan pembukaan blokir pengguna, pelaporan pengguna maupun pesan, serta penghapusan percakapan dari daftar percakapan pengguna.
+- **Penanganan kondisi sistem**, yang mencakup penanganan sesi pengguna yang kedaluwarsa, kegagalan koneksi ke server, serta kondisi ketika daftar percakapan atau pesan tidak memiliki data untuk ditampilkan.
 
 ### 5. Barter & Pertukaran (*Swap / Barter*) (`swap`)
 Manajemen siklus hidup transaksi barter busana dari pengajuan hingga selesai.
@@ -88,15 +96,36 @@ Data aplikasi tetap tersimpan pada basis data situs web Django di PWS dari Proye
 
 Karena situs web dan aplikasi *mobile* memakai basis data yang sama, pesan yang dikirim dari satu sisi langsung terlihat di sisi lainnya. Autentikasi *endpoint* memakai `CsrfExemptSessionAuthentication` karena klien *mobile* tidak memiliki token CSRF seperti halaman web.
 
+Pada modul Chat, mekanisme komunikasi antara aplikasi Flutter dan backend Django diimplementasikan melalui beberapa tahapan. Proses diawali ketika antarmuka Flutter memanggil `ChatService` untuk mengirimkan permintaan ke backend melalui `CookieRequest`. Permintaan tersebut kemudian diproses oleh *view* Django REST Framework (DRF) yang terdapat pada direktori `chat/api/`.
+
+Dalam pemrosesan permintaan, *view* DRF memanfaatkan kembali fungsi-fungsi bantu yang telah didefinisikan dalam `chat/views.py`, meliputi pemeriksaan keanggotaan pengguna dalam percakapan, status pemblokiran antarpengguna, dan visibilitas pesan. Pendekatan ini bertujuan untuk memastikan konsistensi penerapan aturan bisnis antara platform web dan aplikasi Flutter.
+
+Selanjutnya, data hasil pemrosesan dikonversi ke dalam format JSON menggunakan *serializer*. Data tersebut diterima oleh aplikasi Flutter dan diubah menjadi objek pesan melalui metode `Message.fromJson` sebelum ditampilkan pada antarmuka menggunakan `ListView`. Sementara itu, pengelolaan daftar percakapan dilakukan oleh `ConversationsProvider` yang menerapkan pola `ChangeNotifier`. Provider ini bertanggung jawab untuk memperbarui data percakapan secara berkala melalui mekanisme *polling* setiap 5 detik, sehingga informasi yang ditampilkan pada aplikasi tetap diperbarui secara otomatis.
+
 ### Daftar Endpoint Modul Chat
+
+Modul Chat menyediakan sejumlah *endpoint* REST API yang digunakan untuk menghubungkan aplikasi Flutter dengan layanan backend Django. Setiap *endpoint* memiliki fungsi spesifik dalam mendukung pengelolaan percakapan, pertukaran pesan, berbagi informasi, serta integrasi proses *swap*. Rincian *endpoint* beserta metode HTTP dan fungsionalitasnya disajikan pada tabel berikut.
 
 | Method | Endpoint | Fungsi |
 |---|---|---|
-| GET | `/chat/api/conversations/` | Daftar percakapan milik pengguna yang sedang login. |
-| GET | `/chat/api/conversations/<id>/messages/` | Informasi percakapan beserta pesan terbaru. |
-| POST | `/chat/api/conversations/<id>/messages/` | Mengirim pesan teks, dengan opsi membalas pesan tertentu. |
+| GET | `/chat/api/conversations/` | Mengambil daftar percakapan yang dimiliki oleh pengguna yang sedang login. |
+| POST | `/chat/api/conversations/start/` | Memulai atau membuka percakapan dengan pengguna lain, termasuk menentukan barang yang menjadi topik pembahasan. |
+| GET | `/chat/api/conversations/<id>/messages/` | Mengambil informasi percakapan, profil lawan bicara, status pemblokiran, dan pesan terbaru. |
+| POST | `/chat/api/conversations/<id>/messages/` | Mengirim pesan teks, dengan dukungan fitur balasan terhadap pesan tertentu. |
+| POST | `/chat/api/conversations/<id>/accept/` | Menerima permintaan percakapan dari pengguna lain. |
+| POST | `/chat/api/conversations/<id>/delete/` | Menghapus percakapan dari daftar milik pengguna. |
+| POST | `/chat/api/conversations/<id>/block/` | Memblokir pengguna lain dalam percakapan. |
+| POST | `/chat/api/conversations/<id>/unblock/` | Membatalkan pemblokiran terhadap pengguna lain. |
+| POST | `/chat/api/conversations/<id>/report/` | Mengirim laporan terhadap pengguna atau pesan tertentu. |
+| GET | `/chat/api/conversations/<id>/places/` | Mencari lokasi pertemuan berdasarkan kata kunci dan kategori tempat. |
+| POST | `/chat/api/conversations/<id>/location/` | Mengirimkan informasi lokasi pertemuan melalui percakapan. |
+| POST | `/chat/api/conversations/<id>/attach/` | Mengunggah lampiran berupa gambar atau dokumen. |
+| POST | `/chat/api/conversations/<id>/swap/<swap_id>/<action>/` | Menjalankan tindakan terhadap kartu *swap*, meliputi `accept`, `decline`, `cancel`, `keep`, `start`, dan `complete`. |
+| POST | `/chat/api/messages/<id>/edit/` | Mengubah isi pesan teks yang dikirim oleh pengguna sendiri. |
+| POST | `/chat/api/messages/<id>/delete/` | Menghapus pesan milik pengguna sendiri. |
+| GET | `/chat/api/users/` | Mencari pengguna lain sebagai tujuan untuk memulai percakapan baru. |
 
-Seluruh *endpoint* hanya dapat diakses setelah login. Pengguna yang bukan peserta percakapan menerima respons 404, dan pengguna yang saling memblokir menerima respons 403 saat mengirim pesan.
+Seluruh *endpoint* pada modul Chat menerapkan autentikasi sehingga hanya dapat diakses oleh pengguna yang telah login. Selain itu, sistem menerapkan pembatasan akses berdasarkan keanggotaan percakapan. Permintaan dari pengguna yang bukan merupakan peserta percakapan akan menghasilkan respons HTTP 404 (*Not Found*). Sementara itu, permintaan pengiriman pesan ketika salah satu pengguna memblokir pengguna lainnya akan ditolak dengan respons HTTP 403 (*Forbidden*). Kesalahan yang terjadi selama pemrosesan permintaan disampaikan melalui respons JSON dengan atribut `detail` yang berisi informasi kesalahan.
 
 ### Daftar Endpoint Modul Accounts
 
@@ -112,13 +141,40 @@ Endpoint `/api/accounts/profile/` dan `/api/accounts/verification/` hanya dapat 
 
 ---
 
+### Daftar Endpoint Modul Closet
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | /closet/api/items/ | Daftar pakaian milik pengguna yang sedang login, terbaru lebih dulu. |
+| GET | /closet/api/items/<id>/ | Detail satu pakaian milik pengguna (milik orang lain menerima 404). |
+
+Seluruh *endpoint* hanya dapat diakses setelah login. Endpoint tambah, ubah, hapus, dan ubah status pakaian menyusul sebelum pengumpulan akhir.
+
+---
+
+### Daftar Endpoint Modul Swap
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET | `/swap/api/items/` | Mengambil barang pengguna lain yang tersedia untuk barter; barang yang sudah direservasi dan pengguna yang saling memblokir tidak ditampilkan. |
+| POST | `/swap/api/requests/` | Mengajukan swap dengan JSON `{"requested_item": <id>}`. Permintaan aktif yang sama dikembalikan tanpa membuat duplikat. |
+| GET | `/swap/api/requests/incoming/` | Mengambil permintaan swap masuk milik pengguna yang sedang login. |
+| GET | `/swap/api/requests/outgoing/` | Mengambil permintaan swap keluar milik pengguna yang sedang login. |
+
+Seluruh endpoint Swap wajib login. Dari tab Swap, pengguna memilih **New swap**, memilih barang, lalu mengonfirmasi pengajuan. Backend memakai logika pengajuan yang sama dengan website dan membuat kartu Swap di Chat. Setelah berhasil, aplikasi memuat ulang tab Outgoing. Pemilihan barang penukar belum tersedia pada tahap ini.
+
+Endpoint daftar barang dan pengajuan memerlukan backend yang sudah memuat perubahan API terbaru. Untuk mencoba dengan backend lokal melalui Android Emulator, gunakan `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000`.
+
+---
+
 ## Teknologi dan API
 
 ### Teknologi yang Digunakan (*Technology Stack*)
 
 - **Aplikasi Mobile:** Flutter 3.50 dan Dart 3.14.
 - **Antarmuka:** Widget Material melalui paket `material_ui`, dengan tipografi Gloock dan Work Sans melalui `google_fonts`.
-- **State & Jaringan:** `provider` untuk berbagi sesi, `pbp_django_auth` (`CookieRequest`) untuk autentikasi berbasis cookie, dan `http`.
+- **Manajemen State dan Komunikasi Jaringan:** Menggunakan `provider` untuk mengelola *state* aplikasi dan menyediakan mekanisme berbagi data sesi serta daftar percakapan melalui `ChangeNotifier`. Autentikasi berbasis cookie ditangani menggunakan `pbp_django_auth` melalui `CookieRequest`, sedangkan pustaka `http` digunakan untuk mendukung proses pengunggahan berkas ke server.
+- **Integrasi Fitur Perangkat:** Menggunakan `image_picker` untuk memilih atau mengambil foto melalui kamera, `file_picker` untuk memilih dokumen dari perangkat, serta `url_launcher` untuk membuka tautan lokasi pada aplikasi peta.
 - **Backend:** Python dan Django Framework (v5.x) dari Proyek Tengah Semester, ditambah Django REST Framework untuk *web service*.
 - **Database:** PostgreSQL pada PWS (*production*) dan SQLite untuk pengembangan lokal.
 
@@ -146,14 +202,19 @@ cd the_closet_club_mobile
 flutter pub get
 ```
 
-**3. Atur alamat backend**
+**3. Konfigurasi Alamat Backend**
 
-Buka `lib/core/api_config.dart`. Secara bawaan aplikasi memakai backend PWS (`pwsBaseUrl`). Untuk memakai Django lokal pada Android Emulator, gunakan alamat `http://10.0.2.2:8000`.
+Secara default, aplikasi menggunakan alamat backend PWS yang dikonfigurasi melalui variabel `pwsBaseUrl` pada berkas `lib/core/api_config.dart`. Apabila ingin menjalankan aplikasi dengan backend Django lokal melalui Android Emulator, alamat backend perlu disesuaikan menggunakan `10.0.2.2` sebagaimana dijelaskan pada langkah 4.
 
 **4. Jalankan aplikasi pada emulator**
 ```bash
 flutter emulators --launch <EMULATOR_ID>
 flutter run
+```
+
+Untuk memakai Django lokal (`python manage.py runserver`) pada emulator:
+```bash
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
 ```
 
 ---
@@ -167,14 +228,14 @@ flutter run
 | **Login, Profile, & Reputation** (`accounts`) | Ria Lavenia Kharissa — 2506543905 | Autentikasi pengguna, profil, pengajuan verifikasi, serta ulasan reputasi pada aplikasi *mobile*. |
 | **Feed & Clothing Post** (`feed`) | Nauval Adiva Daneshwara — 2506623074 | Katalog busana umum, filter/search item, serta interaksi minat item. |
 | **My Closet** (`closet`) | Nadya Alyssa Azzahra — 2506599270 | Manajemen inventaris pakaian pribadi pengguna (CRUD pakaian, status ketersediaan barter). |
-| **Chat** (`chat`) | Faiz Yusuf Elriki — 2506607921 | Sistem percakapan privat antarpengguna sebelum transaksi tukar, dengan pembaruan pesan melalui polling. |
+| **Chat** (`chat`) | Faiz Yusuf Elriki — 2506607921 | Pengembangan sistem komunikasi privat antarpengguna untuk mendukung koordinasi sebelum pertukaran barang, meliputi pengiriman pesan, berbagi lokasi dan lampiran, integrasi kartu *swap*, serta fitur keamanan berupa pemblokiran dan pelaporan pengguna. Pembaruan pesan dilakukan secara berkala melalui mekanisme *polling*. |
 | **Swap / Barter** (`swap`) | Naila Husna Teguh Suasono — 2506620444 | Alur pengajuan tukar busana, negosiasi barter barang, dan penentuan kesepakatan akhir. |
 
 ### Modul Bersama / Integrasi Global
 
 | Komponen Bersama | Kontributor | Deskripsi Implementasi |
 |---|---|---|
-| **Kerangka Aplikasi & Navigasi** | Faiz Yusuf Elriki | Struktur folder per modul, navigasi bawah (*bottom navigation*), tema warna dan tipografi TCC (`app_theme.dart`), serta penyedia sesi `CookieRequest` yang dipakai bersama. |
+| **Kerangka Aplikasi dan Navigasi** | Faiz Yusuf Elriki | Pengembangan struktur direktori berbasis modul, implementasi navigasi bawah (*bottom navigation*), konfigurasi tema warna dan tipografi TCC melalui `app_theme.dart`, pengaturan alamat server melalui `api_config.dart`, integrasi ikon aplikasi, serta penyediaan mekanisme pengelolaan sesi bersama menggunakan `CookieRequest`. |
 
 ---
 
@@ -182,7 +243,7 @@ flutter run
 
 Referensi desain purwarupa (*wireframe* dan *high-fidelity mockups*) aplikasi The Closet Club tersedia pada tautan Figma berikut:
 
-[**Buka Desain The Closet Club di Figma**](-)
+[**Buka Desain The Closet Club di Figma**](https://www.figma.com/design/36o8v7Kpihl96GwMuIg4Of/TCC?node-id=333-2249&t=ZflLifSc8F03UHF3-1)
 
 ---
 
@@ -192,4 +253,38 @@ Backend The Closet Club telah dideploy dan dapat diakses publik melalui Platform
 
 **Tautan Situs Web Aktif:** [https://faiz-yusuf51-the-closet-club.pws.cs.ui.ac.id](https://faiz-yusuf51-the-closet-club.pws.cs.ui.ac.id)
 
-**Tautan APK:** Akan ditambahkan setelah Checkpoint 1.
+**Tautan APK:** Akan ditambahkan setelah APK rilis dibuat (GitHub Release dan Bitrise).
+
+---
+
+## AI Disclosure
+
+### 4. Modul Chat
+
+- **Nama & NPM**: Faiz Yusuf Elriki — 2506607921
+- **Tool AI**: Claude (Anthropic)
+- **Link Chat**: (isi dengan tautan *share* percakapan)
+
+Dalam pengembangan modul Chat pada aplikasi mobile, saya memanfaatkan AI sebagai sarana konsultasi teknis untuk memahami arsitektur aplikasi, merancang integrasi antara Flutter dan Django REST Framework (DRF), serta membantu proses implementasi dan pemecahan masalah. Pemanfaatan AI mencakup perencanaan struktur modul, pengembangan layanan komunikasi API, pengelolaan *state* aplikasi, hingga integrasi fitur-fitur percakapan yang sebelumnya telah tersedia pada versi web.
+
+AI membantu memberikan alternatif pendekatan dan penjelasan teknis selama proses pengembangan. Namun, saran yang diberikan tidak selalu dapat langsung diterapkan karena perlu disesuaikan dengan struktur proyek, dependensi, serta mekanisme autentikasi yang telah digunakan. Oleh karena itu, setiap rekomendasi dievaluasi dan disesuaikan secara mandiri sebelum diterapkan ke dalam kode aplikasi.
+
+- **Cakupan Penggunaan**:
+  - **Perencanaan Arsitektur dan Integrasi**: Memanfaatkan AI untuk memetakan kebutuhan modul Chat pada aplikasi mobile berdasarkan fungsionalitas versi web dan rancangan antarmuka Figma. Diskusi juga mencakup pembagian komponen aplikasi, alur komunikasi antara Flutter dan Django, serta strategi integrasi agar aturan bisnis tetap konsisten pada kedua platform.
+  - **Pengembangan Backend dan REST API**: Meminta bantuan dalam memahami dan merancang *serializer* serta *view* Django REST Framework pada direktori `chat/api/`. Pembahasan mencakup penggunaan kembali fungsi bantu dari `chat/views.py`, implementasi autentikasi berbasis sesi melalui `CookieRequest`, serta penyediaan *endpoint* untuk pengelolaan percakapan, pesan, lampiran, lokasi, dan aksi kartu swap.
+  - **Implementasi Antarmuka Flutter**: Menggunakan AI untuk mempelajari dan menyusun struktur model data, `ChatService`, `ConversationsProvider`, serta komponen antarmuka untuk daftar percakapan dan ruang obrolan. Bantuan juga mencakup pengembangan *widget* pendukung, seperti gelembung pesan, kartu swap, pemilih lokasi, dan dialog pelaporan.
+  - **Pengelolaan State dan Interaktivitas**: Berdiskusi mengenai penerapan `Provider` dengan `ChangeNotifier` untuk mengelola daftar percakapan, mekanisme *polling* berkala, pembaruan antarmuka, serta pengelolaan posisi gulir pada ruang obrolan.
+  - **Pemecahan Masalah dan Debugging**: Memanfaatkan AI untuk menelusuri berbagai kendala selama pengembangan, termasuk konflik tipe `TextTheme` akibat migrasi ke `material_ui`, kegagalan autentikasi sesi pada peramban akibat konfigurasi CORS, ketidaksesuaian kunci kategori pada `chat/osm.py` yang menyebabkan filter lokasi tidak berfungsi, kesalahan penulisan tag HTML pada `_messages.html`, serta permasalahan posisi gulir pada ruang obrolan versi web.
+
+- **Keterbatasan dan Penyesuaian Manual**:
+  - **Evaluasi Hasil AI**: Kode dan rekomendasi yang diberikan AI tidak langsung diterapkan tanpa pemeriksaan. Setiap implementasi ditinjau kembali agar sesuai dengan struktur proyek, kebutuhan fungsional, dan konvensi kode yang telah digunakan.
+  - **Penyesuaian Integrasi Backend dan Frontend**: Penyesuaian dilakukan secara mandiri untuk memastikan komunikasi antara Flutter dan Django berjalan sesuai kebutuhan, termasuk pemetaan respons JSON ke model aplikasi, pengelolaan sesi melalui `CookieRequest`, serta penanganan respons dan kesalahan dari API.
+  - **Konsistensi Logika Bisnis**: Integrasi dengan versi web memerlukan penyesuaian agar aturan terkait peserta percakapan, pemblokiran pengguna, visibilitas pesan, dan tindakan pada kartu swap tetap konsisten. Keputusan penggunaan kembali fungsi bantu dari `chat/views.py` diterapkan untuk menghindari duplikasi logika bisnis.
+  - **Konfigurasi Autentikasi dan Jaringan**: Penanganan kendala komunikasi antara aplikasi dan backend, termasuk konfigurasi CORS, pengelolaan cookie sesi, serta penyesuaian alamat backend untuk lingkungan Android Emulator, dilakukan melalui pemeriksaan dan pengujian secara mandiri.
+  - **Verifikasi dan Pengujian**: Seluruh implementasi diuji secara mandiri dengan memanggil setiap *endpoint* melalui *Browsable API*, menjalankan alur percakapan secara menyeluruh menggunakan Android Emulator dengan dua akun berbeda, serta menjalankan `flutter analyze` untuk memeriksa konsistensi dan potensi kesalahan pada kode.
+
+Seluruh keputusan akhir terkait rancangan arsitektur, pemilihan pendekatan implementasi, penyesuaian kode, dan integrasi dengan modul lain ditentukan oleh saya sendiri. AI digunakan sebagai alat bantu pembelajaran dan konsultasi teknis, sedangkan proses pemeriksaan, pengujian, perbaikan, dan tanggung jawab atas hasil akhir implementasi tetap berada pada saya.
+
+### Modul Lainnya
+
+Diisi oleh penanggung jawab modul masing-masing.
