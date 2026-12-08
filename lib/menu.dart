@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pbp_django_auth/pbp_django_auth.dart';
+import 'package:provider/provider.dart';
 import 'package:the_closet_club_mobile/modules/auth/screens/auth_screen.dart';
 import 'package:the_closet_club_mobile/modules/chat/screens/chat_screen.dart';
 import 'package:the_closet_club_mobile/modules/closet/screens/closet_screen.dart';
@@ -36,6 +38,7 @@ class _MyHomePageState extends State<MyHomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final request = context.read<CookieRequest>();
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -52,7 +55,10 @@ class _MyHomePageState extends State<MyHomePage> {
         children: [
           _pages[0],
           _pages[1],
-          _pages[2],
+          KeyedSubtree(
+            key: ValueKey((request.loggedIn, request.jsonData['username'])),
+            child: _pages[2],
+          ),
           _pages[3],
           _pages[4],
         ],

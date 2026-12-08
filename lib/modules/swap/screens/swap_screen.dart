@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
@@ -151,31 +153,25 @@ class _SwapScreenState extends State<SwapScreen> {
     return DefaultTabController(
       length: 2,
       child: Builder(
-        builder: (tabContext) => Column(
+        builder: (tabContext) => Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 808),
+            child: Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
               child: Align(
                 alignment: Alignment.topLeft,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Wrap(
+                  spacing: 24,
+                  runSpacing: 12,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       'Swap requests',
                       style: Theme.of(context).textTheme.headlineSmall,
                     ),
-                  ],
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
                     OutlinedButton.icon(
                       onPressed: () => _newRequest(tabContext, interested: true),
                       icon: const Icon(Icons.bookmark_outline),
@@ -209,6 +205,8 @@ class _SwapScreenState extends State<SwapScreen> {
               ),
             ),
           ],
+            ),
+          ),
         ),
       ),
     );
@@ -269,6 +267,7 @@ class _SwapRequestListState extends State<_SwapRequestList> {
   List<SwapRequest> _requests = [];
   int? _openingChatId;
   int? _updatingId;
+  Timer? _statusTimer;
   bool _loading = true;
   String? _error;
 
@@ -277,19 +276,40 @@ class _SwapRequestListState extends State<_SwapRequestList> {
     super.initState();
     _service = SwapService(context.read<CookieRequest>());
     _load();
+    _statusTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+      if (!mounted || _loading || _updatingId != null || _openingChatId != null) return;
+      final tabIndex = widget.direction == 'incoming' ? 0 : 1;
+      if (DefaultTabController.of(context).index != tabIndex ||
+          ModalRoute.of(context)?.isCurrent != true) {
+        return;
+      }
+      if (_requests.any((request) =>
+          request.status == 'accepted' || request.status == 'in_progress')) {
+        _load(silent: true);
+      }
+    });
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  @override
+  void dispose() {
+    _statusTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool silent = false}) async {
+    if (!silent) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       final requests = await _service.getSwapRequests(widget.direction);
       if (!mounted) return;
       setState(() {
         _requests = requests;
         _loading = false;
+        _error = null;
       });
     } on SwapException catch (e) {
       if (!mounted) return;
@@ -297,6 +317,7 @@ class _SwapRequestListState extends State<_SwapRequestList> {
         widget.onLoginRequired();
         return;
       }
+      if (silent) return;
       setState(() {
         _error = e.message;
         _loading = false;
@@ -382,7 +403,14 @@ class _SwapRequestListState extends State<_SwapRequestList> {
 
   Future<void> _review(SwapRequest request, String username) async {
     final submitted = await Navigator.of(context).push<bool>(MaterialPageRoute(
-      builder: (_) => SwapReviewScreen(requestId: request.id, username: username),
+      builder: (_) => SwapReviewScreen(
+        requestId: request.id,
+        username: username,
+        yourPiece: widget.direction == 'incoming'
+            ? request.requestedItemDetail : request.offeredItemDetail,
+        theirPiece: widget.direction == 'incoming'
+            ? request.offeredItemDetail : request.requestedItemDetail,
+      ),
     ));
     if (mounted && !context.read<CookieRequest>().loggedIn) {
       widget.onLoginRequired();
@@ -443,6 +471,24 @@ class _SwapRequestListState extends State<_SwapRequestList> {
           spacing: 8,
           runSpacing: 8,
           children: [
+            if ((incoming ? request.senderUsername : request.recipientUsername) != null)
+              TextButton(
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                  builder: (_) => NewSwapScreen(closetUsername: username),
+                )),
+                child: const Text('View closet'),
+              ),
+            OutlinedButton.icon(
+              onPressed: _openingChatId == null ? () => _openChat(request) : null,
+              icon: const Icon(Icons.chat_bubble_outline),
+              label: Text(_openingChatId == request.id ? 'Opening chat...' : 'Chat'),
+            ),
+            if (incoming && request.status == 'pending' && request.requestedItem != null)
+              FilledButton.icon(
+                onPressed: _updatingId == null ? () => _proposeItem(request) : null,
+                icon: const Icon(Icons.swap_horiz),
+                label: const Text('Propose item'),
+              ),
             for (final (action, label) in actions)
               OutlinedButton(
                 onPressed: _updatingId == null ? () => _act(request, action, label) : null,
@@ -663,43 +709,9 @@ class _SwapRequestListState extends State<_SwapRequestList> {
                 ),
               ),
             ],
-            if (incoming &&
-                request.status == 'pending' &&
-                request.requestedItem != null) ...[
-              const SizedBox(height: 20),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.icon(
-                  onPressed: () => _proposeItem(request),
-                  icon: const Icon(Icons.swap_horiz),
-                  label: const Text('Propose item'),
-                ),
-              ),
-            ],
+            const SizedBox(height: 8),
+            const Divider(color: AppColors.sand),
             _requestActions(request, username),
-            if ((incoming ? request.senderUsername : request.recipientUsername) != null)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                    builder: (_) => NewSwapScreen(closetUsername: username),
-                  )),
-                  child: const Text('View closet'),
-                ),
-              ),
-            const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
-              child: OutlinedButton.icon(
-                onPressed: _openingChatId == null
-                    ? () => _openChat(request)
-                    : null,
-                icon: const Icon(Icons.chat_bubble_outline),
-                label: Text(
-                  _openingChatId == request.id ? 'Opening chat...' : 'Chat',
-                ),
-              ),
-            ),
           ],
         ),
       ),
@@ -707,13 +719,23 @@ class _SwapRequestListState extends State<_SwapRequestList> {
   }
 
   Widget _buildPiece(String label, SwapItem? item, String fallback) {
-    final status = switch (item?.status) {
+    if (item == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 10),
+          Text(fallback, style: Theme.of(context).textTheme.bodyMedium),
+        ],
+      );
+    }
+    final status = switch (item.status) {
       'barter' => 'Open to swap',
       'top_up' => 'Swap + top-up',
       'swapped' => 'Already swapped',
       'personal' => 'Personal collection',
       'donate' => 'Free to a good home',
-      _ => item?.status ?? '',
+      _ => item.status,
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -730,10 +752,10 @@ class _SwapRequestListState extends State<_SwapRequestList> {
                 height: 80,
                 child: ColoredBox(
                   color: AppColors.cream,
-                  child: item?.photo == null
+                  child: item.photo == null
                       ? const Icon(Icons.checkroom, color: AppColors.forest)
                       : Image.network(
-                          item!.photo!,
+                          item.photo!,
                           fit: BoxFit.cover,
                           semanticLabel: item.name,
                           errorBuilder: (_, _, _) => const Icon(
@@ -750,14 +772,12 @@ class _SwapRequestListState extends State<_SwapRequestList> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    item?.name ?? fallback,
+                    item.name,
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  if (item != null) ...[
                     const SizedBox(height: 4),
                     Text('Size ${item.size}'),
                     Text(status, style: Theme.of(context).textTheme.bodySmall),
-                  ],
                 ],
               ),
             ),
