@@ -3,6 +3,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:the_closet_club_mobile/core/api_config.dart';
 import 'package:the_closet_club_mobile/modules/auth/screens/edit_profile_screen.dart';
+import 'dart:convert';
 
 typedef JsonMap = Map<String, dynamic>;
 
@@ -127,6 +128,171 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (mounted) {
         setState(() => _isLoggingOut = false);
       }
+    }
+  }
+
+Future<void> _showEditReviewDialog(JsonMap review) async {
+    final reviewId = review['id'];
+    if (reviewId == null) return;
+
+    double selectedRating =
+        double.tryParse((review['rating'] ?? '5.0').toString()) ?? 5.0;
+    final commentController = TextEditingController(
+      text: (review['komentar'] ?? '').toString(),
+    );
+    bool isSubmitting = false;
+
+    final updated = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              backgroundColor: _cardWhite,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
+              title: const Text(
+                'Edit Review',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: _inkDark,
+                ),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Rating',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: _inkDark,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: List.generate(5, (index) {
+                      final starValue = (index + 1).toDouble();
+                      return IconButton(
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        icon: Icon(
+                          starValue <= selectedRating
+                              ? Icons.star_rounded
+                              : Icons.star_outline_rounded,
+                          color: const Color(0xFFC88A36),
+                          size: 32,
+                        ),
+                        onPressed: isSubmitting
+                            ? null
+                            : () {
+                                setDialogState(() => selectedRating = starValue);
+                              },
+                      );
+                    }),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text(
+                    'Comment',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: _inkDark,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: commentController,
+                    maxLines: 3,
+                    enabled: !isSubmitting,
+                    decoration: InputDecoration(
+                      hintText: 'Update your review...',
+                      filled: true,
+                      fillColor: Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(color: _borderSand),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSubmitting
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(false),
+                  child: const Text('Cancel', style: TextStyle(color: _mutedText)),
+                ),
+                ElevatedButton(
+                  onPressed: isSubmitting
+                      ? null
+                      : () async {
+                          setDialogState(() => isSubmitting = true);
+                          final request = context.read<CookieRequest>();
+                          final messenger = ScaffoldMessenger.of(this.context);
+                          try {
+                            final res = await request.postJson(
+                              '${ApiConfig.baseUrl}/api/accounts/reviews/$reviewId/edit/',
+                              jsonEncode({
+                                'rating': selectedRating.toStringAsFixed(1),
+                                'komentar': commentController.text.trim(),
+                              }),
+                            );
+                            if (res is Map && res['status'] == true) {
+                              messenger
+                                ..hideCurrentSnackBar()
+                                ..showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      (res['message'] ?? 'Review updated.').toString(),
+                                    ),
+                                  ),
+                                );
+                              if (dialogContext.mounted) {
+                                Navigator.of(dialogContext).pop(true);
+                              }
+                            } else {
+                              final msg = (res is Map && res['message'] != null)
+                                  ? res['message'].toString()
+                                  : 'Failed to update review.';
+                              messenger
+                                ..hideCurrentSnackBar()
+                                ..showSnackBar(SnackBar(content: Text(msg)));
+                              if (dialogContext.mounted) {
+                                setDialogState(() => isSubmitting = false);
+                              }
+                            }
+                          } catch (e) {
+                            messenger
+                              ..hideCurrentSnackBar()
+                              ..showSnackBar(
+                                SnackBar(content: Text('Error updating review: $e')),
+                              );
+                            if (dialogContext.mounted) {
+                              setDialogState(() => isSubmitting = false);
+                            }
+                          }
+                        },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _olivePrimary,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: Text(isSubmitting ? 'Saving...' : 'Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    commentController.dispose();
+    if (updated == true) {
+      _fetchProfileData();
     }
   }
 
@@ -531,6 +697,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   else
                     ...displayedReviews.map((review) {
                       final isGiven = review['_type'] == 'given';
+                      final canEdit = review['can_edit'] == true;
                       final peerUsername = isGiven
                           ? (review['penerima_username'] ?? 'User').toString()
                           : (review['pemberi_username'] ?? 'User').toString();
@@ -569,40 +736,60 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 12),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      '@$peerUsername',
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 14,
-                                        color: _inkDark,
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        isGiven ? 'To @$peerUsername' : '@$peerUsername',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 14,
+                                          color: _inkDark,
+                                        ),
                                       ),
-                                    ),
-                                    if (rating.isNotEmpty) ...[
-                                      const SizedBox(height: 2),
-                                      Row(
-                                        children: [
-                                          Text(
-                                            rating,
-                                            style: const TextStyle(
-                                              fontSize: 12.5,
-                                              fontWeight: FontWeight.w600,
-                                              color: _inkDark,
+                                      if (rating.isNotEmpty) ...[
+                                        const SizedBox(height: 2),
+                                        Row(
+                                          children: [
+                                            Text(
+                                              rating,
+                                              style: const TextStyle(
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: _inkDark,
+                                              ),
                                             ),
-                                          ),
-                                          const SizedBox(width: 3),
-                                          const Icon(
-                                            Icons.star_rounded,
-                                            color: Color(0xFFC88A36),
-                                            size: 15,
-                                          ),
-                                        ],
-                                      ),
+                                            const SizedBox(width: 3),
+                                            const Icon(
+                                              Icons.star_rounded,
+                                              color: Color(0xFFC88A36),
+                                              size: 15,
+                                            ),
+                                          ],
+                                        ),
+                                      ],
                                     ],
-                                  ],
+                                  ),
                                 ),
+                                if (canEdit)
+                                  TextButton.icon(
+                                    onPressed: () => _showEditReviewDialog(review),
+                                    icon: const Icon(Icons.edit_outlined, size: 15),
+                                    label: const Text(
+                                      'Edit',
+                                      style: TextStyle(fontSize: 12.5),
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: _olivePrimary,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 4,
+                                      ),
+                                      minimumSize: Size.zero,
+                                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                    ),
+                                  ),
                               ],
                             ),
                             if (comment.isNotEmpty) ...[
