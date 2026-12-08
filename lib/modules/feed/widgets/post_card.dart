@@ -7,7 +7,15 @@ class PostCard extends StatelessWidget {
   final OutfitPost post;
   final VoidCallback onTap;
 
-  const PostCard({super.key, required this.post, required this.onTap});
+  /// Called when the author's avatar or name is tapped (opens their profile).
+  final VoidCallback? onAuthorTap;
+
+  const PostCard({
+    super.key,
+    required this.post,
+    required this.onTap,
+    this.onAuthorTap,
+  });
 
   Widget _image() {
     const placeholder = ColoredBox(
@@ -20,6 +28,70 @@ class PostCard extends StatelessWidget {
       url,
       fit: BoxFit.cover,
       errorBuilder: (_, _, _) => placeholder,
+    );
+  }
+
+  Widget _author() {
+    final avatar = post.author.avatar;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onAuthorTap,
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 10,
+            backgroundColor: AppColors.forest,
+            foregroundColor: Colors.white,
+            backgroundImage: avatar == null ? null : NetworkImage(avatar),
+            onBackgroundImageError: avatar == null ? null : (_, _) {},
+            child: avatar == null
+                ? Text(
+                    post.author.username[0].toUpperCase(),
+                    style: const TextStyle(fontSize: 10),
+                  )
+                : null,
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              '@${post.author.username}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
+          ),
+          if (post.author.isVerified)
+            const Padding(
+              padding: EdgeInsets.only(left: 2),
+              child: Icon(Icons.verified, size: 13, color: AppColors.forest),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _stats() {
+    return Row(
+      children: [
+        Icon(
+          post.liked ? Icons.favorite : Icons.favorite_border,
+          size: 14,
+          color: post.liked ? FeedColors.like : FeedColors.muted,
+        ),
+        const SizedBox(width: 2),
+        Text(
+          '${post.likeCount}',
+          style: const TextStyle(fontSize: 12, color: FeedColors.muted),
+        ),
+        const SizedBox(width: 10),
+        const Icon(Icons.shopping_bag_outlined,
+            size: 14, color: FeedColors.muted),
+        const SizedBox(width: 2),
+        Text(
+          '${post.clothes.length}',
+          style: const TextStyle(fontSize: 12, color: FeedColors.muted),
+        ),
+      ],
     );
   }
 
@@ -54,48 +126,10 @@ class PostCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 14),
               ),
+              const SizedBox(height: 6),
+              _author(),
               const SizedBox(height: 4),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '@${post.author.username}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  if (post.author.isVerified)
-                    const Padding(
-                      padding: EdgeInsets.only(left: 2, right: 4),
-                      child: Icon(Icons.verified,
-                          size: 13, color: AppColors.forest),
-                    ),
-                  Icon(
-                    post.liked ? Icons.favorite : Icons.favorite_border,
-                    size: 14,
-                    color: post.liked ? FeedColors.like : FeedColors.muted,
-                  ),
-                  const SizedBox(width: 2),
-                  Text(
-                    '${post.likeCount}',
-                    style: const TextStyle(
-                        fontSize: 12, color: FeedColors.muted),
-                  ),
-                  const SizedBox(width: 8),
-                  const Icon(Icons.shopping_bag_outlined,
-                      size: 14, color: FeedColors.muted),
-                  const SizedBox(width: 2),
-                  Text(
-                    '${post.clothes.length}',
-                    style: const TextStyle(
-                        fontSize: 12, color: FeedColors.muted),
-                  ),
-                ],
-              ),
+              _stats(),
             ],
           ),
         ),
