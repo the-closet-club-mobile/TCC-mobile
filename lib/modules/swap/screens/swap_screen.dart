@@ -24,6 +24,8 @@ class SwapScreen extends StatefulWidget {
 
 class _SwapScreenState extends State<SwapScreen> {
   final _outgoingKey = GlobalKey<_SwapRequestListState>();
+  int _section = 0;
+  int _requestTab = 0;
   void _requireLogin() {
     if (!mounted) return;
     setState(() => context.read<CookieRequest>().loggedIn = false);
@@ -51,7 +53,7 @@ class _SwapScreenState extends State<SwapScreen> {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
           child: Text(
-            'Swap requests',
+            'Swap',
             style: Theme.of(context).textTheme.headlineSmall,
           ),
         ),
@@ -124,94 +126,91 @@ class _SwapScreenState extends State<SwapScreen> {
     );
   }
 
-  Future<void> _newRequest(BuildContext tabContext, {bool interested = false}) async {
-    final created = await Navigator.of(context)
-        .push<bool>(MaterialPageRoute(builder: (_) => NewSwapScreen(interested: interested)));
-    if (mounted && !context.read<CookieRequest>().loggedIn) {
-      setState(() {});
+  void _onDiscoveryFinished(bool? created) {
+    if (!mounted) return;
+    if (created == null) {
+      _requireLogin();
       return;
     }
-    if (created == null || !mounted || !tabContext.mounted) return;
-    DefaultTabController.of(tabContext).animateTo(1);
-    _outgoingKey.currentState?._load();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          created
-              ? 'Swap request sent.'
-              : 'You already have an active request for this piece.',
-        ),
-      ),
-    );
+    setState(() {
+      _section = 2;
+      _requestTab = 1;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      content: Text(created
+          ? 'Swap request sent.'
+          : 'You already have an active request for this piece.'),
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!context.read<CookieRequest>().loggedIn) {
-      return _loginBanner();
-    }
-    return DefaultTabController(
-      length: 2,
-      child: Builder(
-        builder: (tabContext) => Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 808),
-            child: Column(
+    if (!context.read<CookieRequest>().loggedIn) return _loginBanner();
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 808),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-              child: Align(
-                alignment: Alignment.topLeft,
-                child: Wrap(
-                  spacing: 24,
-                  runSpacing: 12,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(
-                      'Swap requests',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => _newRequest(tabContext, interested: true),
-                      icon: const Icon(Icons.bookmark_outline),
-                      label: const Text('Interested'),
-                    ),
-                    FilledButton.icon(
-                      onPressed: () => _newRequest(tabContext),
-                      icon: const Icon(Icons.add),
-                      label: const Text('New swap'),
-                    ),
-                  ],
-                ),
-              ),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+              child: Text('Swap', style: Theme.of(context).textTheme.headlineSmall),
             ),
-            const SizedBox(height: 16),
-            _requestTabs(tabContext),
-            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 8,
+              children: [
+                for (final (index, label) in ['Discover', 'Interested', 'Swap requests'].indexed)
+                  Container(
+                    decoration: BoxDecoration(border: Border(bottom: BorderSide(
+                      color: _section == index ? AppColors.forest : Colors.transparent,
+                      width: 2,
+                    ))),
+                    child: TextButton(
+                    onPressed: () => setState(() => _section = index),
+                    style: TextButton.styleFrom(
+                      foregroundColor: _section == index ? AppColors.forest : AppColors.ink,
+                      shape: const RoundedRectangleBorder(),
+                    ),
+                    child: Text(label),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 24),
             Expanded(
-              child: TabBarView(
-                children: [
-                  _SwapRequestList(
-                    direction: 'incoming',
-                    onLoginRequired: _requireLogin,
-                  ),
-                  _SwapRequestList(
-                    key: _outgoingKey,
-                    direction: 'outgoing',
-                    onLoginRequired: _requireLogin,
-                  ),
-                ],
-              ),
+              child: _section < 2
+                  ? NewSwapScreen(
+                      key: ValueKey(_section),
+                      embedded: true,
+                      interested: _section == 1,
+                      onFinished: _onDiscoveryFinished,
+                    )
+                  : DefaultTabController(
+                      length: 2,
+                      initialIndex: _requestTab,
+                      child: Builder(builder: (tabContext) => Column(
+                        children: [
+                          _requestTabs(tabContext),
+                          const SizedBox(height: 8),
+                          Expanded(
+                            child: TabBarView(
+                              children: [
+                                _SwapRequestList(direction: 'incoming', onLoginRequired: _requireLogin),
+                                _SwapRequestList(key: _outgoingKey, direction: 'outgoing', onLoginRequired: _requireLogin),
+                              ],
+                            ),
+                          ),
+                        ],
+                      )),
+                    ),
             ),
           ],
-            ),
-          ),
         ),
       ),
     );
   }
-
   Widget _requestTabs(BuildContext context) {
     final controller = DefaultTabController.of(context);
     return AnimatedBuilder(
@@ -576,7 +575,13 @@ class _SwapRequestListState extends State<_SwapRequestList> {
             Row(
               children: [
                 if (_error == null && _requests.isNotEmpty)
-                  DropdownButton<String>(
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 240),
+                        child: DropdownButton<String>(
+                    isExpanded: true,
                     value: _statusFilter,
                     underline: const SizedBox.shrink(),
                     items: [
@@ -585,8 +590,11 @@ class _SwapRequestListState extends State<_SwapRequestList> {
                         DropdownMenuItem(value: status, child: Text(_statusLabel(status))),
                     ],
                     onChanged: (value) => setState(() => _statusFilter = value ?? ''),
+                        ),
+                      ),
+                    ),
                   ),
-                const Spacer(),
+                if (_error != null || _requests.isEmpty) const Spacer(),
                 IconButton(
                   onPressed: _load,
                   tooltip: 'Refresh swap requests',
@@ -653,7 +661,7 @@ class _SwapRequestListState extends State<_SwapRequestList> {
                 Text(
                   incoming
                       ? 'Requests will appear here when someone is interested in your pieces.'
-                      : 'Choose New swap to send your first request.',
+                      : 'Open Discover to send your first request.',
                   textAlign: TextAlign.center,
                 ),
               ],
