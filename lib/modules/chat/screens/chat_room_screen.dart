@@ -769,9 +769,6 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
                 (_info?.blockedByMe ?? false) || (_info?.blockedMe ?? false),
             swapBusy: _swapBusy,
             onSwapAction: (action, label) => _onSwapAction(m, action, label),
-            onSwapViewCloset: () => _notify(
-              'The closet opens here once the Closet module is integrated.',
-            ),
             onSwapProposeItem: () => _onSwapProposeItem(m),
           ),
         );
