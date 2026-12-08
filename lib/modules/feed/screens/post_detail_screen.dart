@@ -8,6 +8,7 @@ import 'package:the_closet_club_mobile/modules/feed/auth_gate.dart';
 import 'package:the_closet_club_mobile/modules/feed/feed_style.dart';
 import 'package:the_closet_club_mobile/modules/feed/models/outfit_post.dart';
 import 'package:the_closet_club_mobile/modules/feed/services/feed_service.dart';
+import 'package:the_closet_club_mobile/modules/feed/profile_link.dart';
 
 class PostDetailScreen extends StatefulWidget {
   final int postId;
@@ -235,48 +236,57 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     );
   }
 
-  Widget _authorRow(OutfitPost post) {
+    Widget _authorRow(OutfitPost post) {
     final avatar = post.author.avatar;
-    return Row(
-      children: [
-        CircleAvatar(
-          radius: 22,
-          backgroundColor: AppColors.forest,
-          foregroundColor: Colors.white,
-          backgroundImage: avatar == null ? null : NetworkImage(avatar),
-          child: avatar == null
-              ? Text(post.author.username[0].toUpperCase())
-              : null,
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => openPublicProfile(context, post.author.username),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 22,
+              backgroundColor: AppColors.forest,
+              foregroundColor: Colors.white,
+              backgroundImage: avatar == null ? null : NetworkImage(avatar),
+              onBackgroundImageError: avatar == null ? null : (_, _) {},
+              child: avatar == null
+                  ? Text(post.author.username[0].toUpperCase())
+                  : null,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Flexible(
-                    child: Text(
-                      '@${post.author.username}',
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.bold),
-                    ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '@${post.author.username}',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      if (post.author.isVerified) ...[
+                        const SizedBox(width: 4),
+                        const Icon(Icons.verified,
+                            size: 16, color: AppColors.forest),
+                      ],
+                    ],
                   ),
-                  if (post.author.isVerified) ...[
-                    const SizedBox(width: 4),
-                    const Icon(Icons.verified,
-                        size: 16, color: AppColors.forest),
-                  ],
+                  Text(
+                    formatDayLabel(post.createdAt),
+                    style: const TextStyle(
+                        fontSize: 13, color: FeedColors.muted),
+                  ),
                 ],
               ),
-              Text(
-                formatDayLabel(post.createdAt),
-                style: const TextStyle(fontSize: 13, color: FeedColors.muted),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
