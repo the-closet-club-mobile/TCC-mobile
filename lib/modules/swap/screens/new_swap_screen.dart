@@ -355,6 +355,11 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                                 label: Text('Review skipped (${_skippedIds.length})'),
                               ),
                             ),
+                          if (_isDiscover && visibleItems.isNotEmpty) ...[
+                            Text('Swipe left to skip a piece.',
+                                style: Theme.of(context).textTheme.bodySmall),
+                            const SizedBox(height: 8),
+                          ],
                           if (visibleItems.isEmpty)
                             Padding(
                               padding: EdgeInsets.symmetric(vertical: 32),
@@ -375,7 +380,30 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                           ),
                         ] else
                           for (final item in visibleItems)
-                            Card(
+                            Dismissible(
+                              key: ValueKey(item.id),
+                              direction: _isDiscover && !_sending && !_showingDetails
+                                  ? DismissDirection.endToStart
+                                  : DismissDirection.none,
+                              onDismissed: (_) => _skip(item),
+                              background: Container(
+                                margin: const EdgeInsets.all(4),
+                                padding: const EdgeInsets.symmetric(horizontal: 20),
+                                alignment: Alignment.centerRight,
+                                decoration: BoxDecoration(
+                                  color: AppColors.sand,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.skip_next, color: AppColors.forest),
+                                    SizedBox(width: 8),
+                                    Text('Skip'),
+                                  ],
+                                ),
+                              ),
+                              child: Card(
                               child: ListTile(
                                 leading: SizedBox(
                                   width: 56,
@@ -409,6 +437,7 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                                             icon: const Icon(Icons.close),
                                           ),
                                 onTap: _sending ? null : () => _showDetails(item),
+                              ),
                               ),
                             ),
                       ],
