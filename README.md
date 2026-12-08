@@ -2,7 +2,7 @@
 
 **Aplikasi Mobile Komunitas Fashion untuk Mendukung Gerakan Slow Fashion dan Conscious Shopping.**
 
-The Closet Club (TCC) Mobile adalah versi *mobile* dari platform media sosial dan barter busana The Closet Club yang menghubungkan para pecinta gaya hidup berkelanjutan (*sustainable living*). Aplikasi ini dibangun dengan Flutter dan terhubung ke situs web TCC dari Proyek Tengah Semester melalui *web service* Django REST Framework, sehingga pertukaran pakaian (*swap/barter*), lemari digital (*digital closet*), inspirasi *outfit feed*, dan komunikasi langsung dapat diakses langsung dari ponsel.
+The Closet Club (TCC) Mobile adalah versi *mobile* dari platform media sosial dan barter busana The Closet Club yang menghubungkan para pecinta gaya hidup berkelanjutan (*sustainable living*). Aplikasi ini dibangun dengan Flutter dan terhubung ke situs web TCC dari Proyek Tengah Semester melalui *web service* Django REST Framework sehingga pertukaran pakaian (*swap/barter*), lemari digital (*digital closet*), inspirasi *outfit feed*, dan komunikasi langsung dapat diakses langsung dari ponsel.
 
 [**Situs Web The Closet Club**](https://faiz-yusuf51-the-closet-club.pws.cs.ui.ac.id) · [**Desain Figma**](https://www.figma.com/design/36o8v7Kpihl96GwMuIg4Of/TCC?node-id=333-2249&t=ZflLifSc8F03UHF3-1)
 
@@ -61,13 +61,14 @@ Modul *Chat* merupakan sarana komunikasi privat antarpengguna yang memungkinkan 
 Fungsionalitas yang disediakan dalam modul ini meliputi:
 
 - **Pengelolaan daftar percakapan**, yang menampilkan pratinjau pesan terakhir, waktu pengiriman pesan, jumlah pesan yang belum dibaca, status verifikasi pengguna, serta penanda permintaan percakapan. Daftar ini juga dilengkapi fitur pencarian dan mekanisme pembaruan otomatis setiap 5 detik.
-- **Inisiasi percakapan**, yang memungkinkan pengguna memulai komunikasi dengan pengguna lain melalui fitur pencarian. Modul lain juga dapat mengarahkan pengguna secara langsung ke ruang percakapan tertentu melalui fungsi `openChatWithUser` pada `lib/modules/chat/chat_launcher.dart`.
+- **Inisiasi percakapan**, yang memungkinkan pengguna memulai komunikasi dengan pengguna lain melalui fitur pencarian. Modul lain juga dapat mengarahkan pengguna langsung ke ruang percakapan melalui fungsi `openChatWithUser` pada `lib/modules/chat/chat_launcher.dart`. Fungsi ini dipakai oleh tombol *Interested* pada modul Feed, yang sekaligus mengirim barang yang dibahas sehingga ruang obrolan menampilkan banner barang, serta tombol *Chat* pada daftar permintaan di modul Swap.
 - **Pengelolaan pesan**, yang mendukung pengiriman pesan teks, pembalasan pesan, pengeditan dan penghapusan pesan, penandaan status pesan telah dibaca maupun diedit, pengelompokan pesan berdasarkan tanggal, serta penyediaan pilihan balasan cepat (*quick replies*).
 - **Berbagi informasi lokasi**, yang memungkinkan pengguna mencari dan membagikan lokasi pertemuan dengan memanfaatkan layanan OpenStreetMap Nominatim. Pencarian dilengkapi filter berdasarkan kategori lokasi, yaitu stasiun, minimarket, dan halte, serta fitur untuk membuka lokasi pada peta.
 - **Pengiriman lampiran**, yang mendukung pengunggahan gambar melalui galeri maupun pengambilan gambar menggunakan kamera, serta pengiriman dokumen dengan batas ukuran maksimal 10 MB.
-- **Integrasi proses pertukaran (*swap*)**, melalui kartu swap yang ditampilkan dalam ruang percakapan. Kartu ini menyajikan informasi barang yang diminta dan ditawarkan, status pertukaran, serta pilihan tindakan yang disesuaikan dengan peran pengguna dan tahapan pertukaran. Tindakan yang tersedia meliputi *Agree*, *Decline*, *Cancel request*, *Start exchange*, *Confirm exchanged*, *Request cancellation*, *Approve cancellation*, dan *Continue swap*. Setiap tindakan dihubungkan dengan logika bisnis pada modul Swap di Django. Integrasi tombol *View Closet* dan *Propose Item* juga dilakukan setelah integrasi dengan modul Closet dan Swap tersedia.
+- **Integrasi proses pertukaran (*swap*)**, melalui kartu swap yang ditampilkan dalam ruang percakapan. Kartu ini menyajikan informasi barang yang diminta dan ditawarkan, status pertukaran, serta pilihan tindakan yang disesuaikan dengan peran pengguna dan tahapan pertukaran. Tindakan yang tersedia meliputi *Agree*, *Decline*, *Cancel request*, *Start exchange*, *Confirm exchanged*, *Request cancellation*, *Approve cancellation*, dan *Continue swap*. Setiap tindakan dihubungkan dengan logika bisnis pada modul Swap di Django. Penerima permintaan juga dapat menekan **View Closet** untuk membuka katalog publik pakaian milik pengaju melalui modul Closet, serta **Propose Item** untuk memilih barang penukar melalui halaman *counter-offer* milik modul Swap.
 - **Pengelolaan keamanan percakapan**, yang mencakup mekanisme penerimaan permintaan percakapan, pemblokiran dan pembukaan blokir pengguna, pelaporan pengguna maupun pesan, serta penghapusan percakapan dari daftar percakapan pengguna.
 - **Penanganan kondisi sistem**, yang mencakup penanganan sesi pengguna yang kedaluwarsa, kegagalan koneksi ke server, serta kondisi ketika daftar percakapan atau pesan tidak memiliki data untuk ditampilkan.
+- **Profil lawan bicara**, yang menampilkan rating, jumlah ulasan, dan status verifikasi pada bagian atas ruang obrolan. Pengguna dapat mengetuk nama lawan bicara untuk membuka profil publiknya.
 
 ### 5. Barter & Pertukaran (*Swap / Barter*) (`swap`)
 Manajemen siklus hidup transaksi barter busana dari pengajuan hingga selesai.
@@ -100,7 +101,7 @@ Pada modul Chat, mekanisme komunikasi antara aplikasi Flutter dan backend Django
 
 Dalam pemrosesan permintaan, *view* DRF memanfaatkan kembali fungsi-fungsi bantu yang telah didefinisikan dalam `chat/views.py`, meliputi pemeriksaan keanggotaan pengguna dalam percakapan, status pemblokiran antarpengguna, dan visibilitas pesan. Pendekatan ini bertujuan untuk memastikan konsistensi penerapan aturan bisnis antara platform web dan aplikasi Flutter.
 
-Selanjutnya, data hasil pemrosesan dikonversi ke dalam format JSON menggunakan *serializer*. Data tersebut diterima oleh aplikasi Flutter dan diubah menjadi objek pesan melalui metode `Message.fromJson` sebelum ditampilkan pada antarmuka menggunakan `ListView`. Sementara itu, pengelolaan daftar percakapan dilakukan oleh `ConversationsProvider` yang menerapkan pola `ChangeNotifier`. Provider ini bertanggung jawab untuk memperbarui data percakapan secara berkala melalui mekanisme *polling* setiap 5 detik, sehingga informasi yang ditampilkan pada aplikasi tetap diperbarui secara otomatis.
+Selanjutnya, data hasil pemrosesan dikonversi ke dalam format JSON menggunakan *serializer*. Data tersebut diterima oleh aplikasi Flutter dan diubah menjadi objek pesan melalui metode `Message.fromJson` sebelum ditampilkan pada antarmuka menggunakan `ListView`. Sementara itu, pengelolaan daftar percakapan dilakukan oleh `ConversationsProvider` yang menerapkan pola `ChangeNotifier`. Provider ini bertanggung jawab untuk memperbarui data percakapan secara berkala melalui mekanisme *polling* setiap 5 detik sehingga informasi yang ditampilkan pada aplikasi tetap diperbarui secara otomatis. Ruang obrolan memperbarui pesan secara terpisah setiap 4 detik selama layar tersebut terbuka.
 
 ### Daftar Endpoint Modul Chat
 
@@ -290,8 +291,11 @@ Seluruh keputusan terkait desain akhir, implementasi fitur, dan integrasi modul 
 ### 4. Modul Chat
 
 - **Nama & NPM**: Faiz Yusuf Elriki — 2506607921
-- **Tool AI**: Claude (Anthropic)
-- **Link Chat**: (isi dengan tautan *share* percakapan)
+- **Tool AI**: Claude (Anthropic), Gemini
+- **Link Chat**:
+  - https://claude.ai/share/22e8bfd0-2c08-4b28-a3ce-ca8cb41ded9b
+  - https://claude.ai/share/6d6ed05c-db33-4a78-bf52-1d186c51cd25
+  - https://share.gemini.google/VuCzkf7kfjWM
 
 Dalam pengembangan modul Chat pada aplikasi mobile, saya memanfaatkan AI sebagai sarana konsultasi teknis untuk memahami arsitektur aplikasi, merancang integrasi antara Flutter dan Django REST Framework (DRF), serta membantu proses implementasi dan pemecahan masalah. Pemanfaatan AI mencakup perencanaan struktur modul, pengembangan layanan komunikasi API, pengelolaan *state* aplikasi, hingga integrasi fitur-fitur percakapan yang sebelumnya telah tersedia pada versi web.
 
