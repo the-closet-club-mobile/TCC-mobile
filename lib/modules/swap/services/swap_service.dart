@@ -91,7 +91,7 @@ class SwapService {
     }
   }
 
-  Future<List<({int id, SwapItem item})>> getInterests() async {
+  Future<List<({int id, SwapItem item, bool? available, int? activeRequestId, String? activeRequestStatus})>> getInterests() async {
     final data = await _fetch('interests/');
     if (data is! List) {
       throw const SwapException('Unexpected response from the server.');
@@ -100,6 +100,9 @@ class SwapService {
       return data.map((entry) => (
         id: entry['id'] as int,
         item: SwapItem.fromJson(entry['item'] as Map<String, dynamic>),
+        available: entry['available'] as bool?,
+        activeRequestId: entry['active_request_id'] as int?,
+        activeRequestStatus: entry['active_request_status'] as String?,
       )).toList();
     } on TypeError {
       throw const SwapException('Unexpected item data from the server.');

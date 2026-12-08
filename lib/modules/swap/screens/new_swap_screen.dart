@@ -21,14 +21,41 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
   final _searchController = TextEditingController();
   List<SwapItem> _items = [];
   Map<int, int> _interestIds = {};
+  Map<int, bool> _availability = {};
+  Map<int, ({int id, String status})> _activeRequests = {};
   final _skippedIds = <int>{};
   String _statusFilter = '';
   bool _loading = true;
   bool _sending = false;
   bool _showingDetails = false;
+  bool _confirming = false;
   String? _error;
 
   bool get _isDiscover => !widget.interested && widget.closetUsername == null;
+
+  String _itemNotice(SwapItem item) {
+    final active = _activeRequests[item.id];
+    if (widget.interested && active != null) {
+      final status = switch (active.status) {
+        'countered' => 'Counter offered',
+        'accepted' => 'Accepted',
+        'in_progress' => 'In progress',
+        _ => 'Pending',
+      };
+      return 'Request #${active.id} - $status';
+    }
+    if (widget.interested && _availability[item.id] == false) {
+      return 'Unavailable for swap';
+    }
+    return switch (item.status) {
+      'top_up' => 'Swap + top-up',
+      'barter' => 'Open to swap',
+      'swapped' => 'Already swapped',
+      'personal' => 'Personal collection',
+      'donate' => 'Free to a good home',
+      _ => item.status,
+    };
+  }
 
   void _skip(SwapItem item) {
     if (_sending) return;
@@ -67,12 +94,23 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
     try {
       List<SwapItem> items;
       final interestIds = <int, int>{};
+      final availability = <int, bool>{};
+      final activeRequests = <int, ({int id, String status})>{};
       if (widget.closetUsername != null) {
         items = await _service.getUserPieces(widget.closetUsername!);
       } else {
         final interests = await _service.getInterests();
         for (final interest in interests) {
           interestIds[interest.item.id] = interest.id;
+          if (interest.available != null) {
+            availability[interest.item.id] = interest.available!;
+          }
+          if (interest.activeRequestId != null) {
+            activeRequests[interest.item.id] = (
+              id: interest.activeRequestId!,
+              status: interest.activeRequestStatus ?? 'pending',
+            );
+          }
         }
         items = widget.interested
             ? interests.map((interest) => interest.item).toList()
@@ -83,6 +121,8 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
       setState(() {
         _items = items;
         _interestIds = interestIds;
+        _availability = availability;
+        _activeRequests = activeRequests;
       });
     } on SwapException catch (e) {
       if (!mounted) return;
@@ -128,7 +168,7 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
   }
 
   Future<void> _showDetails(SwapItem item) async {
-    if (_sending || _showingDetails) return;
+    if (_sending || _showingDetails || _confirming) return;
     _showingDetails = true;
     bool? sendRequest;
     try {
@@ -198,7 +238,24 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                   'personal' => 'Personal collection',
                   _ => item.status,
                 }),
-                if (widget.closetUsername == null &&
+                if (item.description?.trim().isNotEmpty == true) ...[
+                  const SizedBox(height: 16),
+                  Text('Description', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 6),
+                  Text(item.description!),
+                ],
+                if (widget.interested && _activeRequests.containsKey(item.id)) ...[
+                  const SizedBox(height: 20),
+                  Text(_itemNotice(item)),
+                  const SizedBox(height: 12),
+                  FilledButton(
+                    onPressed: () => Navigator.of(context).pop(false),
+                    child: const Text('View outgoing requests'),
+                  ),
+                ] else if (widget.interested && _availability[item.id] == false) ...[
+                  const SizedBox(height: 20),
+                  const Text('This piece is no longer available for a new swap request.'),
+                ] else if (widget.closetUsername == null &&
                     (item.status == 'barter' || item.status == 'top_up')) ...[
                   const SizedBox(height: 24),
                   FilledButton.icon(
@@ -215,11 +272,19 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
     } finally {
       _showingDetails = false;
     }
+    if (sendRequest == false && mounted) {
+      Navigator.of(context).pop(false);
+      return;
+    }
     if (sendRequest == true && mounted) await _propose(item);
   }
 
   Future<void> _propose(SwapItem item) async {
-    final confirmed = await showDialog<bool>(
+    if (_sending || _confirming) return;
+    setState(() => _confirming = true);
+    bool? confirmed;
+    try {
+      confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Send swap request?'),
@@ -238,7 +303,10 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
           ),
         ],
       ),
-    );
+      );
+    } finally {
+      if (mounted) setState(() => _confirming = false);
+    }
     if (confirmed != true || !mounted || _sending) return;
     setState(() => _sending = true);
     try {
@@ -356,7 +424,7 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                               ),
                             ),
                           if (_isDiscover && visibleItems.isNotEmpty) ...[
-                            Text('Swipe left to skip a piece.',
+                            Text('Swipe left to skip, right to request a swap.',
                                 style: Theme.of(context).textTheme.bodySmall),
                             const SizedBox(height: 8),
                           ],
@@ -382,11 +450,36 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                           for (final item in visibleItems)
                             Dismissible(
                               key: ValueKey(item.id),
-                              direction: _isDiscover && !_sending && !_showingDetails
-                                  ? DismissDirection.endToStart
+                              direction: _isDiscover && !_sending && !_showingDetails && !_confirming
+                                  ? DismissDirection.horizontal
                                   : DismissDirection.none,
+                              confirmDismiss: (direction) async {
+                                if (_sending || _showingDetails || _confirming) return false;
+                                if (direction == DismissDirection.startToEnd) {
+                                  await _propose(item);
+                                  return false;
+                                }
+                                return true;
+                              },
                               onDismissed: (_) => _skip(item),
                               background: Container(
+                                margin: const EdgeInsets.all(4),
+                                padding: const EdgeInsets.symmetric(horizontal: 20),
+                                alignment: Alignment.centerLeft,
+                                decoration: BoxDecoration(
+                                  color: AppColors.forest,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.swap_horiz, color: AppColors.cream),
+                                    SizedBox(width: 8),
+                                    Text('Request swap', style: TextStyle(color: AppColors.cream)),
+                                  ],
+                                ),
+                              ),
+                              secondaryBackground: Container(
                                 margin: const EdgeInsets.all(4),
                                 padding: const EdgeInsets.symmetric(horizontal: 20),
                                 alignment: Alignment.centerRight,
@@ -421,7 +514,7 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                                 title: Text(item.name),
                                 subtitle: Text(
                                   '${item.owner} · ${item.size}\n'
-                                  '${item.status == 'top_up' ? 'Swap + top-up' : 'Open to swap'}',
+                                  '${_itemNotice(item)}',
                                 ),
                                 isThreeLine: true,
                                 trailing: widget.closetUsername != null ? null
