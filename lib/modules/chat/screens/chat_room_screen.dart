@@ -19,6 +19,7 @@ import 'package:the_closet_club_mobile/modules/chat/widgets/report_dialog.dart';
 import 'package:the_closet_club_mobile/modules/chat/widgets/user_avatar.dart';
 import 'package:the_closet_club_mobile/modules/swap/screens/counter_offer_screen.dart';
 import 'package:the_closet_club_mobile/modules/chat/screens/public_profile_screen.dart';
+import 'package:the_closet_club_mobile/modules/auth/screens/user_closet_screen.dart';
 
 class ChatRoomScreen extends StatefulWidget {
   final int conversationId;
@@ -777,6 +778,13 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
             swapBusy: _swapBusy,
             onSwapAction: (action, label) => _onSwapAction(m, action, label),
             onSwapProposeItem: () => _onSwapProposeItem(m),
+            onSwapViewCloset: () {
+              final other = _info?.otherUsername;
+              if (other == null) return;
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => UserClosetScreen(username: other)),
+              );
+            },
           ),
         );
       },
