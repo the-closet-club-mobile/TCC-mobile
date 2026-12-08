@@ -3,10 +3,13 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:the_closet_club_mobile/core/app_theme.dart';
 import 'package:the_closet_club_mobile/core/time_format.dart';
+import 'package:the_closet_club_mobile/modules/auth/screens/auth_screen.dart';
+import 'package:the_closet_club_mobile/modules/chat/chat_launcher.dart';
 import 'package:the_closet_club_mobile/modules/swap/models/swap_item.dart';
 import 'package:the_closet_club_mobile/modules/swap/models/swap_request.dart';
 import 'package:the_closet_club_mobile/modules/swap/services/swap_service.dart';
 
+import 'counter_offer_screen.dart';
 import 'new_swap_screen.dart';
 
 class SwapScreen extends StatefulWidget {
@@ -18,6 +21,105 @@ class SwapScreen extends StatefulWidget {
 
 class _SwapScreenState extends State<SwapScreen> {
   final _outgoingKey = GlobalKey<_SwapRequestListState>();
+  void _requireLogin() {
+    if (!mounted) return;
+    setState(() => context.read<CookieRequest>().loggedIn = false);
+  }
+
+  Future<void> _openLogin() async {
+    final loggedIn = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (loginContext) => Scaffold(
+          appBar: AppBar(title: const Text('Log in')),
+          body: AuthScreen(
+            onLoginSuccess: () => Navigator.of(loginContext).pop(true),
+          ),
+        ),
+      ),
+    );
+    if (!mounted || loggedIn != true) return;
+    setState(() {});
+  }
+
+  Widget _loginBanner() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
+          child: Text(
+            'Swap requests',
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+        ),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 480),
+                      child: Card(
+                        margin: EdgeInsets.zero,
+                        color: AppColors.surface,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          side: const BorderSide(color: AppColors.sand),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              const Align(
+                                alignment: Alignment.center,
+                                child: CircleAvatar(
+                                  radius: 28,
+                                  backgroundColor: AppColors.cream,
+                                  child: Icon(
+                                    Icons.swap_horiz,
+                                    size: 32,
+                                    color: AppColors.forest,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 20),
+                              Text(
+                                'Find your next swap',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineSmall,
+                              ),
+                              const SizedBox(height: 12),
+                              const Text(
+                                'Log in to exchange pieces and keep track of your swap requests.',
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 24),
+                              FilledButton(
+                                onPressed: _openLogin,
+                                child: const Text('Log in'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 
   Future<void> _newRequest(BuildContext tabContext) async {
     final created = await Navigator.of(context)
@@ -38,13 +140,16 @@ class _SwapScreenState extends State<SwapScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (!context.read<CookieRequest>().loggedIn) {
+      return _loginBanner();
+    }
     return DefaultTabController(
       length: 2,
       child: Builder(
         builder: (tabContext) => Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
               child: Align(
                 alignment: Alignment.topLeft,
                 child: Column(
@@ -52,11 +157,7 @@ class _SwapScreenState extends State<SwapScreen> {
                   children: [
                     Text(
                       'Swap requests',
-                      style: Theme.of(context).textTheme.headlineLarge,
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      "Keep track of the pieces offered to you and the requests you've sent.",
+                      style: Theme.of(context).textTheme.headlineSmall,
                     ),
                   ],
                 ),
@@ -79,8 +180,15 @@ class _SwapScreenState extends State<SwapScreen> {
             Expanded(
               child: TabBarView(
                 children: [
-                  const _SwapRequestList(direction: 'incoming'),
-                  _SwapRequestList(key: _outgoingKey, direction: 'outgoing'),
+                  _SwapRequestList(
+                    direction: 'incoming',
+                    onLoginRequired: _requireLogin,
+                  ),
+                  _SwapRequestList(
+                    key: _outgoingKey,
+                    direction: 'outgoing',
+                    onLoginRequired: _requireLogin,
+                  ),
                 ],
               ),
             ),
@@ -128,8 +236,13 @@ class _SwapScreenState extends State<SwapScreen> {
 
 class _SwapRequestList extends StatefulWidget {
   final String direction;
+  final VoidCallback onLoginRequired;
 
-  const _SwapRequestList({super.key, required this.direction});
+  const _SwapRequestList({
+    super.key,
+    required this.direction,
+    required this.onLoginRequired,
+  });
 
   @override
   State<_SwapRequestList> createState() => _SwapRequestListState();
@@ -138,6 +251,7 @@ class _SwapRequestList extends StatefulWidget {
 class _SwapRequestListState extends State<_SwapRequestList> {
   late final SwapService _service;
   List<SwapRequest> _requests = [];
+  int? _openingChatId;
   bool _loading = true;
   String? _error;
 
@@ -162,10 +276,44 @@ class _SwapRequestListState extends State<_SwapRequestList> {
       });
     } on SwapException catch (e) {
       if (!mounted) return;
+      if (e.unauthorized) {
+        widget.onLoginRequired();
+        return;
+      }
       setState(() {
         _error = e.message;
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _proposeItem(SwapRequest request) async {
+    final sent = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => CounterOfferScreen(requestId: request.id),
+      ),
+    );
+    if (sent != true || !mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Counter offer sent.')));
+    await _load();
+  }
+
+  Future<void> _openChat(SwapRequest request) async {
+    if (_openingChatId != null) return;
+    final incoming = widget.direction == 'incoming';
+    final userId = incoming ? request.sender : request.recipient;
+    final username = incoming
+        ? request.senderUsername ?? 'user #$userId'
+        : request.recipientUsername ?? 'user #$userId';
+    setState(() => _openingChatId = request.id);
+    try {
+      await openChatWithUser(context, userId: userId, username: username);
+    } finally {
+      if (mounted) {
+        setState(() => _openingChatId = null);
+        await _load();
+      }
     }
   }
 
@@ -376,6 +524,32 @@ class _SwapRequestListState extends State<_SwapRequestList> {
                 ),
               ),
             ],
+            if (incoming &&
+                request.status == 'pending' &&
+                request.requestedItem != null) ...[
+              const SizedBox(height: 20),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
+                  onPressed: () => _proposeItem(request),
+                  icon: const Icon(Icons.swap_horiz),
+                  label: const Text('Propose item'),
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                onPressed: _openingChatId == null
+                    ? () => _openChat(request)
+                    : null,
+                icon: const Icon(Icons.chat_bubble_outline),
+                label: Text(
+                  _openingChatId == request.id ? 'Opening chat...' : 'Chat',
+                ),
+              ),
+            ),
           ],
         ),
       ),

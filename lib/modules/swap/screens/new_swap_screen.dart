@@ -87,47 +87,65 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _sending ? () async {} : _load,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
-                children: [
-                  if (_sending) const LinearProgressIndicator(),
-                  if (_error != null) ...[
-                    Text(_error!, textAlign: TextAlign.center),
-                    TextButton(onPressed: _load, child: const Text('Retry')),
-                  ] else if (_items.isEmpty)
-                    const Text(
-                      'No pieces are available for swap yet.',
-                      textAlign: TextAlign.center,
-                    )
-                  else
-                    for (final item in _items)
-                      Card(
-                        child: ListTile(
-                          leading: SizedBox(
-                            width: 56,
-                            height: 56,
-                            child: item.photo == null
-                                ? const Icon(Icons.checkroom)
-                                : Image.network(
-                                    item.photo!,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) =>
-                                        const Icon(Icons.broken_image_outlined),
-                                  ),
+              child: _error == null && _items.isEmpty
+                  ? CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Center(
+                              child: Text(
+                                'No pieces are available for swap yet.',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodyMedium,
+                              ),
+                            ),
                           ),
-                          title: Text(item.name),
-                          subtitle: Text(
-                            '${item.owner} · ${item.size}\n'
-                            '${item.status == 'top_up' ? 'Swap + top-up' : 'Open to swap'}',
-                          ),
-                          isThreeLine: true,
-                          trailing: const Icon(Icons.swap_horiz),
-                          onTap: _sending ? null : () => _propose(item),
                         ),
-                      ),
-                ],
-              ),
+                      ],
+                    )
+                  : ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(16),
+                      children: [
+                        if (_sending) const LinearProgressIndicator(),
+                        if (_error != null) ...[
+                          Text(_error!, textAlign: TextAlign.center),
+                          TextButton(
+                            onPressed: _load,
+                            child: const Text('Retry'),
+                          ),
+                        ] else
+                          for (final item in _items)
+                            Card(
+                              child: ListTile(
+                                leading: SizedBox(
+                                  width: 56,
+                                  height: 56,
+                                  child: item.photo == null
+                                      ? const Icon(Icons.checkroom)
+                                      : Image.network(
+                                          item.photo!,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) => const Icon(
+                                            Icons.broken_image_outlined,
+                                          ),
+                                        ),
+                                ),
+                                title: Text(item.name),
+                                subtitle: Text(
+                                  '${item.owner} · ${item.size}\n'
+                                  '${item.status == 'top_up' ? 'Swap + top-up' : 'Open to swap'}',
+                                ),
+                                isThreeLine: true,
+                                trailing: const Icon(Icons.swap_horiz),
+                                onTap: _sending ? null : () => _propose(item),
+                              ),
+                            ),
+                      ],
+                    ),
             ),
     );
   }
