@@ -24,6 +24,7 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
   String _statusFilter = '';
   bool _loading = true;
   bool _sending = false;
+  bool _showingDetails = false;
   String? _error;
 
   @override
@@ -105,6 +106,97 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
     } finally {
       if (mounted) setState(() => _sending = false);
     }
+  }
+
+  Future<void> _showDetails(SwapItem item) async {
+    if (_sending || _showingDetails) return;
+    _showingDetails = true;
+    bool? sendRequest;
+    try {
+      sendRequest = await showModalBottomSheet<bool>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        constraints: const BoxConstraints(maxWidth: 560),
+        builder: (context) => SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: IconButton(
+                    tooltip: 'Close details',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close),
+                  ),
+                ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    height: 240,
+                    child: ColoredBox(
+                      color: AppColors.surface,
+                      child: item.photo == null
+                          ? const Icon(Icons.checkroom, size: 48, color: AppColors.forest)
+                          : Image.network(
+                              item.photo!,
+                              fit: BoxFit.contain,
+                              semanticLabel: item.name,
+                              errorBuilder: (_, _, _) => const Center(
+                                child: Icon(Icons.broken_image_outlined, size: 48),
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(item.name, style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 6),
+                Text('From ${item.owner}'),
+                const SizedBox(height: 16),
+                const Divider(color: AppColors.sand),
+                const SizedBox(height: 8),
+                Text('Size: ${item.size == 'ONE' ? 'One size' : item.size}'),
+                if (item.condition != null) ...[
+                  const SizedBox(height: 8),
+                  Text('Condition: ${switch (item.condition) {
+                    'new' => 'Brand new',
+                    'very_good' => 'Very good',
+                    'good' => 'Good',
+                    'fair' => 'Fair',
+                    _ => item.condition!,
+                  }}'),
+                ],
+                const SizedBox(height: 8),
+                Text(switch (item.status) {
+                  'barter' => 'Open to swap',
+                  'top_up' => 'Swap + top-up',
+                  'swapped' => 'Already swapped',
+                  'donate' => 'Free to a good home',
+                  'personal' => 'Personal collection',
+                  _ => item.status,
+                }),
+                if (widget.closetUsername == null &&
+                    (item.status == 'barter' || item.status == 'top_up')) ...[
+                  const SizedBox(height: 24),
+                  FilledButton.icon(
+                    onPressed: () => Navigator.of(context).pop(true),
+                    icon: const Icon(Icons.swap_horiz),
+                    label: const Text('Request swap'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    } finally {
+      _showingDetails = false;
+    }
+    if (sendRequest == true && mounted) await _propose(item);
   }
 
   Future<void> _propose(SwapItem item) async {
@@ -277,8 +369,7 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                                             icon: const Icon(Icons.bookmark_remove_outlined),
                                           )
                                         : const Icon(Icons.swap_horiz),
-                                onTap: _sending || widget.closetUsername != null
-                                    ? null : () => _propose(item),
+                                onTap: _sending ? null : () => _showDetails(item),
                               ),
                             ),
                       ],
