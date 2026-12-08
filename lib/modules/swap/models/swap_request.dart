@@ -13,6 +13,10 @@ class SwapRequest {
   final SwapItem? requestedItemDetail;
   final String? topUpSummary;
   final DateTime? createdAt;
+  final int? cancellationRequestedBy;
+  final bool senderConfirmed;
+  final bool recipientConfirmed;
+  final bool hasReviewed;
 
   SwapRequest({
     required this.id,
@@ -27,6 +31,10 @@ class SwapRequest {
     this.requestedItemDetail,
     this.topUpSummary,
     this.createdAt,
+    this.cancellationRequestedBy,
+    this.senderConfirmed = false,
+    this.recipientConfirmed = false,
+    this.hasReviewed = false,
   }); // Menutup constructor SwapRequest
 
   factory SwapRequest.fromJson(Map<String, dynamic> json) {
@@ -37,6 +45,10 @@ class SwapRequest {
       offeredItem: json['offered_item'],
       requestedItem: json['requested_item'],
       status: json['status'],
+      cancellationRequestedBy: json['cancellation_requested_by'] as int?,
+      senderConfirmed: json['sender_confirmed_at'] != null,
+      recipientConfirmed: json['recipient_confirmed_at'] != null,
+      hasReviewed: json['has_reviewed'] == true,
       senderUsername: json['sender_username'] as String?,
       recipientUsername: json['recipient_username'] as String?,
       topUpSummary: json['top_up_summary'] as String?,

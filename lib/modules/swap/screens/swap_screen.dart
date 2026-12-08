@@ -11,6 +11,7 @@ import 'package:the_closet_club_mobile/modules/swap/services/swap_service.dart';
 
 import 'counter_offer_screen.dart';
 import 'new_swap_screen.dart';
+import 'swap_review_screen.dart';
 
 class SwapScreen extends StatefulWidget {
   const SwapScreen({super.key});
@@ -121,9 +122,13 @@ class _SwapScreenState extends State<SwapScreen> {
     );
   }
 
-  Future<void> _newRequest(BuildContext tabContext) async {
+  Future<void> _newRequest(BuildContext tabContext, {bool interested = false}) async {
     final created = await Navigator.of(context)
-        .push<bool>(MaterialPageRoute(builder: (_) => const NewSwapScreen()));
+        .push<bool>(MaterialPageRoute(builder: (_) => NewSwapScreen(interested: interested)));
+    if (mounted && !context.read<CookieRequest>().loggedIn) {
+      setState(() {});
+      return;
+    }
     if (created == null || !mounted || !tabContext.mounted) return;
     DefaultTabController.of(tabContext).animateTo(1);
     _outgoingKey.currentState?._load();
@@ -167,10 +172,21 @@ class _SwapScreenState extends State<SwapScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Align(
                 alignment: Alignment.centerRight,
-                child: FilledButton.icon(
-                  onPressed: () => _newRequest(tabContext),
-                  icon: const Icon(Icons.add),
-                  label: const Text('New swap'),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () => _newRequest(tabContext, interested: true),
+                      icon: const Icon(Icons.bookmark_outline),
+                      label: const Text('Interested'),
+                    ),
+                    FilledButton.icon(
+                      onPressed: () => _newRequest(tabContext),
+                      icon: const Icon(Icons.add),
+                      label: const Text('New swap'),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -252,6 +268,7 @@ class _SwapRequestListState extends State<_SwapRequestList> {
   late final SwapService _service;
   List<SwapRequest> _requests = [];
   int? _openingChatId;
+  int? _updatingId;
   bool _loading = true;
   String? _error;
 
@@ -293,6 +310,10 @@ class _SwapRequestListState extends State<_SwapRequestList> {
         builder: (_) => CounterOfferScreen(requestId: request.id),
       ),
     );
+    if (mounted && !context.read<CookieRequest>().loggedIn) {
+      widget.onLoginRequired();
+      return;
+    }
     if (sent != true || !mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Counter offer sent.')));
@@ -315,6 +336,124 @@ class _SwapRequestListState extends State<_SwapRequestList> {
         await _load();
       }
     }
+  }
+
+  Future<void> _act(SwapRequest request, String action, String label) async {
+    if (_updatingId != null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('$label?'),
+        content: Text(switch (action) {
+          'accept' => 'Both pieces will be reserved for this swap.',
+          'complete' => 'Confirm only after you have received your piece. Both people must confirm to finish the swap.',
+          'cancel' when request.status == 'accepted' || request.status == 'in_progress'
+              => 'Cancellation needs agreement from both people before the pieces are released.',
+          'cancel' => 'This swap request will be cancelled.',
+          'decline' => 'This swap offer will be declined.',
+          'keep' => 'Dismiss the cancellation request and continue this swap.',
+          _ => 'Mark this exchange as started.',
+        }),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(label)),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted || _updatingId != null) return;
+    setState(() => _updatingId = request.id);
+    try {
+      final notice = await _service.performAction(request.id, action);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(notice)));
+      await _load();
+    } on SwapException catch (e) {
+      if (!mounted) return;
+      if (e.unauthorized) {
+        widget.onLoginRequired();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        await _load();
+      }
+    } finally {
+      if (mounted) setState(() => _updatingId = null);
+    }
+  }
+
+  Future<void> _review(SwapRequest request, String username) async {
+    final submitted = await Navigator.of(context).push<bool>(MaterialPageRoute(
+      builder: (_) => SwapReviewScreen(requestId: request.id, username: username),
+    ));
+    if (mounted && !context.read<CookieRequest>().loggedIn) {
+      widget.onLoginRequired();
+      return;
+    }
+    if (submitted != true || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Review submitted.')),
+    );
+    await _load();
+  }
+
+  Widget _requestActions(SwapRequest request, String username) {
+    final incoming = widget.direction == 'incoming';
+    final myId = incoming ? request.recipient : request.sender;
+    final cancellation = request.cancellationRequestedBy;
+    final confirmed = incoming ? request.recipientConfirmed : request.senderConfirmed;
+    final actions = <(String, String)>[];
+    String? notice;
+    switch (request.status) {
+      case 'pending':
+        if (incoming) {
+          if (request.offeredItem != null) actions.add(('accept', 'Accept'));
+          actions.add(('decline', 'Decline'));
+        } else {
+          actions.add(('cancel', 'Cancel request'));
+        }
+      case 'countered':
+        if (!incoming) actions.addAll([('accept', 'Accept'), ('decline', 'Decline')]);
+        actions.add(('cancel', 'Cancel request'));
+      case 'accepted':
+      case 'in_progress':
+        if (cancellation == myId) {
+          notice = 'Waiting for the other person to agree to cancellation.';
+        } else if (cancellation != null) {
+          notice = 'The other person requested cancellation.';
+          actions.addAll([('cancel', 'Agree to cancel'), ('keep', 'Continue swap')]);
+        } else {
+          if (request.status == 'accepted') {
+            actions.add(('start', 'Start exchange'));
+          } else if (!confirmed) {
+            actions.add(('complete', 'Confirm receipt'));
+          } else {
+            notice = 'Your receipt is confirmed. Waiting for the other person.';
+          }
+          actions.add(('cancel', 'Request cancellation'));
+        }
+      case 'completed':
+        notice = request.hasReviewed ? 'You have reviewed this swap.' : null;
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (notice != null) ...[const SizedBox(height: 16), Text(notice)],
+        const SizedBox(height: 12),
+        Wrap(
+          alignment: WrapAlignment.end,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (action, label) in actions)
+              OutlinedButton(
+                onPressed: _updatingId == null ? () => _act(request, action, label) : null,
+                child: Text(_updatingId == request.id ? 'Updating...' : label),
+              ),
+            if (request.status == 'completed' && !request.hasReviewed)
+              FilledButton(onPressed: () => _review(request, username), child: const Text('Leave review')),
+          ],
+        ),
+      ],
+    );
   }
 
   String _statusLabel(String status) => switch (status) {
@@ -537,6 +676,17 @@ class _SwapRequestListState extends State<_SwapRequestList> {
                 ),
               ),
             ],
+            _requestActions(request, username),
+            if ((incoming ? request.senderUsername : request.recipientUsername) != null)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                    builder: (_) => NewSwapScreen(closetUsername: username),
+                  )),
+                  child: const Text('View closet'),
+                ),
+              ),
             const SizedBox(height: 12),
             Align(
               alignment: Alignment.centerRight,

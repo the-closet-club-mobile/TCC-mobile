@@ -70,6 +70,10 @@ class _CounterOfferScreenState extends State<CounterOfferScreen> {
       setState(() => _options = options);
     } on SwapException catch (e) {
       if (!mounted) return;
+      if (e.unauthorized) {
+        Navigator.of(context).pop();
+        return;
+      }
       setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -132,6 +136,10 @@ class _CounterOfferScreenState extends State<CounterOfferScreen> {
       Navigator.pop(context, true);
     } on SwapException catch (e) {
       if (!mounted) return;
+      if (e.unauthorized) {
+        Navigator.of(context).pop();
+        return;
+      }
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
     } finally {
