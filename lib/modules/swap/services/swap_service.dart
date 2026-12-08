@@ -24,6 +24,8 @@ class SwapService {
 
   Future<dynamic> _fetch(String path, {Map<String, dynamic>? body}) async {
     dynamic data;
+    final session = request.jsonData;
+    final wasLoggedIn = request.loggedIn;
     final url = '${ApiConfig.baseUrl}/swap/api/$path';
     try {
       data = body == null
@@ -39,7 +41,10 @@ class SwapService {
     if (data is Map && data.containsKey('detail')) {
       final detail = data['detail'].toString();
       final unauthorized = detail.toLowerCase().contains('credentials');
-      if (unauthorized) request.loggedIn = false;
+      if (unauthorized && identical(session, request.jsonData) &&
+          wasLoggedIn == request.loggedIn) {
+        request.loggedIn = false;
+      }
       throw SwapException(
         unauthorized ? 'Please log in to use Swap.' : detail,
         unauthorized: unauthorized,
@@ -91,7 +96,7 @@ class SwapService {
     }
   }
 
-  Future<List<({int id, SwapItem item})>> getInterests() async {
+  Future<List<({int id, SwapItem item, bool? available, int? activeRequestId, String? activeRequestStatus})>> getInterests() async {
     final data = await _fetch('interests/');
     if (data is! List) {
       throw const SwapException('Unexpected response from the server.');
@@ -100,6 +105,9 @@ class SwapService {
       return data.map((entry) => (
         id: entry['id'] as int,
         item: SwapItem.fromJson(entry['item'] as Map<String, dynamic>),
+        available: entry['available'] as bool?,
+        activeRequestId: entry['active_request_id'] as int?,
+        activeRequestStatus: entry['active_request_status'] as String?,
       )).toList();
     } on TypeError {
       throw const SwapException('Unexpected item data from the server.');

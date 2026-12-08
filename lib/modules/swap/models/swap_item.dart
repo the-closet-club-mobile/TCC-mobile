@@ -5,6 +5,8 @@ class SwapItem {
   final String? photo;
   final String size;
   final String status;
+  final String? condition;
+  final String? description;
 
   const SwapItem({
     required this.id,
@@ -13,6 +15,8 @@ class SwapItem {
     required this.photo,
     required this.size,
     required this.status,
+    this.condition,
+    this.description,
   });
 
   factory SwapItem.fromJson(Map<String, dynamic> json) => SwapItem(
@@ -22,5 +26,7 @@ class SwapItem {
     photo: json['photo'] as String?,
     size: json['size'] as String,
     status: json['status'] as String,
+    condition: json['condition'] as String?,
+    description: json['description'] as String?,
   );
 }
