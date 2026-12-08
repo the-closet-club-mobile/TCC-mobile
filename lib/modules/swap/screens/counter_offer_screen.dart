@@ -167,7 +167,7 @@ class _CounterOfferScreenState extends State<CounterOfferScreen> {
                       TextButton(onPressed: _load, child: const Text('Retry')),
                     ] else if (options != null) ...[
                       Text(
-                        'In exchange for ${options.requestedItem.name}',
+                        'Requested piece: ${options.requestedItem.name}',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 8),
@@ -176,8 +176,12 @@ class _CounterOfferScreenState extends State<CounterOfferScreen> {
                       ),
                       const SizedBox(height: 16),
                       if (options.items.isEmpty)
-                        const Text(
-                          'The requester has no pieces available for swap.',
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 32),
+                          child: Text(
+                            '${options.senderUsername} has no pieces available for swap yet. Ask them to add a piece marked Open to swap or Swap + top-up.',
+                            textAlign: TextAlign.center,
+                          ),
                         )
                       else
                         for (final item in options.items)
