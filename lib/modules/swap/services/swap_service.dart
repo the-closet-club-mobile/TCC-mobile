@@ -24,6 +24,8 @@ class SwapService {
 
   Future<dynamic> _fetch(String path, {Map<String, dynamic>? body}) async {
     dynamic data;
+    final session = request.jsonData;
+    final wasLoggedIn = request.loggedIn;
     final url = '${ApiConfig.baseUrl}/swap/api/$path';
     try {
       data = body == null
@@ -39,7 +41,10 @@ class SwapService {
     if (data is Map && data.containsKey('detail')) {
       final detail = data['detail'].toString();
       final unauthorized = detail.toLowerCase().contains('credentials');
-      if (unauthorized) request.loggedIn = false;
+      if (unauthorized && identical(session, request.jsonData) &&
+          wasLoggedIn == request.loggedIn) {
+        request.loggedIn = false;
+      }
       throw SwapException(
         unauthorized ? 'Please log in to use Swap.' : detail,
         unauthorized: unauthorized,

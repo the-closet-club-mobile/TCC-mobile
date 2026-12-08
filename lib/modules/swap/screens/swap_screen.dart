@@ -265,10 +265,14 @@ class _SwapRequestList extends StatefulWidget {
 class _SwapRequestListState extends State<_SwapRequestList> {
   late final SwapService _service;
   List<SwapRequest> _requests = [];
+  final _searchController = TextEditingController();
+  String _statusFilter = '';
   int? _openingChatId;
   int? _updatingId;
   Timer? _statusTimer;
   bool _loading = true;
+  bool _fetching = false;
+  int _loadVersion = 0;
   String? _error;
 
   @override
@@ -277,14 +281,14 @@ class _SwapRequestListState extends State<_SwapRequestList> {
     _service = SwapService(context.read<CookieRequest>());
     _load();
     _statusTimer = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (!mounted || _loading || _updatingId != null || _openingChatId != null) return;
+      if (!mounted || _loading || _fetching || _updatingId != null || _openingChatId != null) return;
       final tabIndex = widget.direction == 'incoming' ? 0 : 1;
       if (DefaultTabController.of(context).index != tabIndex ||
           ModalRoute.of(context)?.isCurrent != true) {
         return;
       }
       if (_requests.any((request) =>
-          request.status == 'accepted' || request.status == 'in_progress')) {
+          {'pending', 'countered', 'accepted', 'in_progress'}.contains(request.status))) {
         _load(silent: true);
       }
     });
@@ -293,10 +297,14 @@ class _SwapRequestListState extends State<_SwapRequestList> {
   @override
   void dispose() {
     _statusTimer?.cancel();
+    _searchController.dispose();
     super.dispose();
   }
 
   Future<void> _load({bool silent = false}) async {
+    if (silent && _fetching) return;
+    final version = ++_loadVersion;
+    _fetching = true;
     if (!silent) {
       setState(() {
         _loading = true;
@@ -305,14 +313,14 @@ class _SwapRequestListState extends State<_SwapRequestList> {
     }
     try {
       final requests = await _service.getSwapRequests(widget.direction);
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       setState(() {
         _requests = requests;
         _loading = false;
         _error = null;
       });
     } on SwapException catch (e) {
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       if (e.unauthorized) {
         widget.onLoginRequired();
         return;
@@ -322,6 +330,8 @@ class _SwapRequestListState extends State<_SwapRequestList> {
         _error = e.message;
         _loading = false;
       });
+    } finally {
+      if (version == _loadVersion) _fetching = false;
     }
   }
 
@@ -516,6 +526,18 @@ class _SwapRequestListState extends State<_SwapRequestList> {
   @override
   Widget build(BuildContext context) {
     if (_loading) return const Center(child: CircularProgressIndicator());
+    final query = _searchController.text.trim().toLowerCase();
+    final visibleRequests = _requests.where((request) {
+      if (_statusFilter.isNotEmpty && request.status != _statusFilter) return false;
+      final partner = widget.direction == 'incoming'
+          ? request.senderUsername ?? '' : request.recipientUsername ?? '';
+      return [
+        partner,
+        request.offeredItemDetail?.name ?? '',
+        request.requestedItemDetail?.name ?? '',
+        'swap #${request.id}',
+      ].any((value) => value.toLowerCase().contains(query));
+    }).toList();
 
     return RefreshIndicator(
       onRefresh: _load,
@@ -529,13 +551,48 @@ class _SwapRequestListState extends State<_SwapRequestList> {
             vertical: 16,
           ),
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: IconButton(
-                onPressed: _load,
-                tooltip: 'Refresh swap requests',
-                icon: const Icon(Icons.refresh),
+            if (_error == null && _requests.isNotEmpty) ...[
+              TextField(
+                controller: _searchController,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: 'Search people, pieces or swap number',
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: _searchController.text.isEmpty ? null : IconButton(
+                    tooltip: 'Clear search',
+                    onPressed: () => setState(() => _searchController.clear()),
+                    icon: const Icon(Icons.close),
+                  ),
+                  filled: true,
+                  fillColor: AppColors.surface,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
               ),
+              const SizedBox(height: 8),
+            ],
+            Row(
+              children: [
+                if (_error == null && _requests.isNotEmpty)
+                  DropdownButton<String>(
+                    value: _statusFilter,
+                    underline: const SizedBox.shrink(),
+                    items: [
+                      const DropdownMenuItem(value: '', child: Text('All statuses')),
+                      for (final status in ['pending', 'countered', 'accepted', 'in_progress', 'completed', 'declined', 'cancelled'])
+                        DropdownMenuItem(value: status, child: Text(_statusLabel(status))),
+                    ],
+                    onChanged: (value) => setState(() => _statusFilter = value ?? ''),
+                  ),
+                const Spacer(),
+                IconButton(
+                  onPressed: _load,
+                  tooltip: 'Refresh swap requests',
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
             ),
             if (_error != null) ...[
               const SizedBox(height: 48),
@@ -545,8 +602,24 @@ class _SwapRequestListState extends State<_SwapRequestList> {
               ),
             ] else if (_requests.isEmpty)
               _buildEmptyState()
+            else if (visibleRequests.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32),
+                child: Column(
+                  children: [
+                    const Text('No matching swap requests.', textAlign: TextAlign.center),
+                    TextButton(
+                      onPressed: () => setState(() {
+                        _searchController.clear();
+                        _statusFilter = '';
+                      }),
+                      child: const Text('Clear filters'),
+                    ),
+                  ],
+                ),
+              )
             else
-              for (final request in _requests) _buildRequest(request),
+              for (final request in visibleRequests) _buildRequest(request),
           ],
         ),
       ),

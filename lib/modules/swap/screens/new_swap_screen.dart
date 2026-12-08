@@ -29,6 +29,7 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
   bool _sending = false;
   bool _showingDetails = false;
   bool _confirming = false;
+  int _loadVersion = 0;
   String? _error;
 
   bool get _isDiscover => !widget.interested && widget.closetUsername == null;
@@ -58,7 +59,6 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
   }
 
   void _skip(SwapItem item) {
-    if (_sending) return;
     setState(() => _skippedIds.add(item.id));
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -87,6 +87,8 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
   }
 
   Future<void> _load() async {
+    if (_sending || _confirming || _showingDetails) return;
+    final version = ++_loadVersion;
     setState(() {
       _loading = true;
       _error = null;
@@ -117,7 +119,7 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
             : (await _service.getAvailableItems())
                 .where((item) => !interestIds.containsKey(item.id)).toList();
       }
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       setState(() {
         _items = items;
         _interestIds = interestIds;
@@ -125,14 +127,14 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
         _activeRequests = activeRequests;
       });
     } on SwapException catch (e) {
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
       if (e.unauthorized) {
         Navigator.of(context).pop();
         return;
       }
       setState(() => _error = e.message);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && version == _loadVersion) setState(() => _loading = false);
     }
   }
 
@@ -155,7 +157,10 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
     setState(() => _sending = true);
     try {
       await _service.removeInterest(id);
-      if (mounted) await _load();
+      if (mounted) {
+        setState(() => _sending = false);
+        await _load();
+      }
     } on SwapException catch (e) {
       if (mounted && e.unauthorized) {
         Navigator.of(context).pop();
