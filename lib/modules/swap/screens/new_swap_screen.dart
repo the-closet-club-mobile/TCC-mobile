@@ -21,11 +21,30 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
   final _searchController = TextEditingController();
   List<SwapItem> _items = [];
   Map<int, int> _interestIds = {};
+  final _skippedIds = <int>{};
   String _statusFilter = '';
   bool _loading = true;
   bool _sending = false;
   bool _showingDetails = false;
   String? _error;
+
+  bool get _isDiscover => !widget.interested && widget.closetUsername == null;
+
+  void _skip(SwapItem item) {
+    if (_sending) return;
+    setState(() => _skippedIds.add(item.id));
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text('Skipped ${item.name}.'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            if (mounted) setState(() => _skippedIds.remove(item.id));
+          },
+        ),
+      ));
+  }
 
   @override
   void dispose() {
@@ -242,11 +261,13 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
   @override
   Widget build(BuildContext context) {
     final query = _searchController.text.trim().toLowerCase();
-    final visibleItems = _items.where((item) =>
+    final matchingItems = _items.where((item) =>
         (_statusFilter.isEmpty || item.status == _statusFilter) && (
         item.name.toLowerCase().contains(query) ||
         item.owner.toLowerCase().contains(query) ||
         item.size.toLowerCase().contains(query))).toList();
+    final visibleItems = matchingItems.where((item) =>
+        !_isDiscover || !_skippedIds.contains(item.id)).toList();
     return Scaffold(
       appBar: AppBar(title: Text(widget.closetUsername != null
           ? "${widget.closetUsername}'s closet"
@@ -322,11 +343,25 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                             ),
                             const SizedBox(height: 16),
                           ],
+                          if (_isDiscover && _skippedIds.isNotEmpty)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: _sending ? null : () {
+                                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                                  setState(() => _skippedIds.clear());
+                                },
+                                icon: const Icon(Icons.replay),
+                                label: Text('Review skipped (${_skippedIds.length})'),
+                              ),
+                            ),
                           if (visibleItems.isEmpty)
-                            const Padding(
+                            Padding(
                               padding: EdgeInsets.symmetric(vertical: 32),
                               child: Text(
-                                'No pieces match your search.',
+                                matchingItems.isEmpty
+                                    ? 'No pieces match your search.'
+                                    : 'You have seen all matching pieces. Choose Review skipped to see them again.',
                                 textAlign: TextAlign.center,
                               ),
                             ),
@@ -368,7 +403,11 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                                             onPressed: _sending ? null : () => _removeInterest(item),
                                             icon: const Icon(Icons.bookmark_remove_outlined),
                                           )
-                                        : const Icon(Icons.swap_horiz),
+                                        : IconButton(
+                                            tooltip: 'Skip piece',
+                                            onPressed: _sending ? null : () => _skip(item),
+                                            icon: const Icon(Icons.close),
+                                          ),
                                 onTap: _sending ? null : () => _showDetails(item),
                               ),
                             ),
