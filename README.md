@@ -145,10 +145,14 @@ Endpoint `/api/accounts/profile/` dan `/api/accounts/verification/` hanya dapat 
 
 | Method | Endpoint | Fungsi |
 |---|---|---|
-| GET | /closet/api/items/ | Daftar pakaian milik pengguna yang sedang login, terbaru lebih dulu. |
-| GET | /closet/api/items/<id>/ | Detail satu pakaian milik pengguna (milik orang lain menerima 404). |
+| GET | `/closet/api/items/` | Daftar pakaian milik pengguna yang login, terbaru dulu. Filter opsional: `q`, `size`, `condition`, `status`. |
+| POST | `/closet/api/items/` | Menambah pakaian (multipart: foto wajib, nama, ukuran, kondisi, status, deskripsi). |
+| GET | `/closet/api/items/<id>/` | Detail satu pakaian milik pengguna (milik orang lain menerima 404). |
+| PATCH | `/closet/api/items/<id>/` | Mengubah data, foto, atau status ketersediaan. Status terkunci jika item sedang dalam swap. |
+| DELETE | `/closet/api/items/<id>/` | Menghapus pakaian (409 jika sedang dalam swap atau sudah ditukar). |
+| GET | `/closet/api/users/<username>/items/` | Katalog publik pakaian yang ditawarkan pengguna lain (dipakai tombol View Closet di chat). |
 
-Seluruh *endpoint* hanya dapat diakses setelah login. Endpoint tambah, ubah, hapus, dan ubah status pakaian menyusul sebelum pengumpulan akhir.
+Endpoint selain katalog publik hanya dapat diakses setelah login.
 
 ---
 
