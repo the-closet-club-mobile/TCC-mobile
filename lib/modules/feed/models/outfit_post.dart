@@ -25,6 +25,7 @@ class TaggedClothing {
   final String? photo;
   final String sizeLabel;
   final String conditionLabel;
+  final String status; // personal / barter / top_up / donate / swapped
   final String statusLabel;
 
   const TaggedClothing({
@@ -33,8 +34,11 @@ class TaggedClothing {
     this.photo,
     required this.sizeLabel,
     required this.conditionLabel,
+    required this.status,
     required this.statusLabel,
   });
+
+  bool get isOffered => const {'barter', 'top_up', 'donate'}.contains(status);
 
   factory TaggedClothing.fromJson(Map<String, dynamic> json) => TaggedClothing(
         id: json['id'] as int,
@@ -42,6 +46,7 @@ class TaggedClothing {
         photo: json['photo'] as String?,
         sizeLabel: json['size_label'] as String? ?? '',
         conditionLabel: json['condition_label'] as String? ?? '',
+        status: json['status'] as String? ?? '',
         statusLabel: json['status_label'] as String? ?? '',
       );
 }
@@ -102,4 +107,22 @@ class PostPage {
   final int page;
 
   const PostPage({required this.posts, required this.hasNext, required this.page});
+}
+
+class FeedStats {
+  final int outfits;
+  final int offered;
+  final int members;
+
+  const FeedStats({
+    required this.outfits,
+    required this.offered,
+    required this.members,
+  });
+
+  factory FeedStats.fromJson(Map<String, dynamic> json) => FeedStats(
+        outfits: json['outfits'] as int? ?? 0,
+        offered: json['offered'] as int? ?? 0,
+        members: json['members'] as int? ?? 0,
+      );
 }
