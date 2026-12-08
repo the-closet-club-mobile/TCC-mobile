@@ -574,44 +574,44 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           ? null
           : () => openPublicProfile(context, other.username),
       child: Row(
-      children: [
-        if (other != null) ...[
-          UserAvatar(user: other, radius: 18),
-          const SizedBox(width: 10),
-        ],
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Row(
-                children: [
-                  Flexible(
-                    child: Text(
-                      widget.title,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 18),
+        children: [
+          if (other != null) ...[
+            UserAvatar(user: other, radius: 18),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        widget.title,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 18),
+                      ),
+                    ),
+                    if (other != null && other.isVerified) ...[
+                      const SizedBox(width: 4),
+                      const Icon(Icons.verified, size: 16),
+                    ],
+                  ],
+                ),
+                if (subtitle.isNotEmpty)
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: AppColors.cream.withValues(alpha: 0.85),
                     ),
                   ),
-                  if (other != null && other.isVerified) ...[
-                    const SizedBox(width: 4),
-                    const Icon(Icons.verified, size: 16),
-                  ],
-                ],
-              ),
-              if (subtitle.isNotEmpty)
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppColors.cream.withValues(alpha: 0.85),
-                  ),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
-    ),
+        ],
+      ),
     );
   }
 
@@ -782,7 +782,9 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
               final other = _info?.otherUsername;
               if (other == null) return;
               Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => UserClosetScreen(username: other)),
+                MaterialPageRoute(
+                  builder: (_) => UserClosetScreen(username: other),
+                ),
               );
             },
           ),

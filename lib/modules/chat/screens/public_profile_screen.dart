@@ -77,14 +77,18 @@ class PublicProfile {
       photo: _mediaUrl(
         _text(json, ['foto_profil', 'avatar', 'profile_picture', 'photo']),
       ),
-      isVerified: verifiedValue == true ||
+      isVerified:
+          verifiedValue == true ||
           _text(json, ['verification_status', 'status_verifikasi']) ==
               'verified',
       rating: _number(json, ['rating', 'average_rating', 'rata_rata_rating']),
-      reviewCount: _number(
-            json,
-            ['review_count', 'reviews_count', 'jumlah_review', 'total_reviews'],
-          )?.toInt() ??
+      reviewCount:
+          _number(json, [
+            'review_count',
+            'reviews_count',
+            'jumlah_review',
+            'total_reviews',
+          ])?.toInt() ??
           0,
     );
   }
@@ -183,8 +187,8 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
       final list = data is List
           ? data
           : (data is Map<String, dynamic> && data['results'] is List
-              ? data['results'] as List
-              : const []);
+                ? data['results'] as List
+                : const []);
       return list
           .whereType<Map<String, dynamic>>()
           .map(PublicReview.fromJson)
@@ -235,20 +239,24 @@ class _PublicProfileScreenState extends State<PublicProfileScreen> {
   }
 
   Widget _buildHeader(PublicProfile profile) {
-    final hasRating = profile.rating != null &&
+    final hasRating =
+        profile.rating != null &&
         (profile.reviewCount > 0 || _reviews.isNotEmpty);
-    final count =
-        profile.reviewCount > 0 ? profile.reviewCount : _reviews.length;
-    final initial =
-        profile.username.isEmpty ? '?' : profile.username[0].toUpperCase();
+    final count = profile.reviewCount > 0
+        ? profile.reviewCount
+        : _reviews.length;
+    final initial = profile.username.isEmpty
+        ? '?'
+        : profile.username[0].toUpperCase();
     return Column(
       children: [
         CircleAvatar(
           radius: 44,
           backgroundColor: AppColors.forest,
           foregroundColor: AppColors.cream,
-          backgroundImage:
-              profile.photo == null ? null : NetworkImage(profile.photo!),
+          backgroundImage: profile.photo == null
+              ? null
+              : NetworkImage(profile.photo!),
           child: profile.photo == null
               ? Text(initial, style: const TextStyle(fontSize: 32))
               : null,
