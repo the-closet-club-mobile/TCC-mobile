@@ -16,6 +16,7 @@ class _RequestList extends CookieRequest {
 
   @override
   Future<dynamic> get(String url) async {
+    if (url.endsWith('/interests/') || url.endsWith('/items/')) return [];
     if (url.endsWith('/requests/outgoing/')) return [];
     incomingLoads++;
     return [
@@ -34,18 +35,53 @@ class _RequestList extends CookieRequest {
   }
 }
 
-Future<void> _open(WidgetTester tester, _RequestList request) async {
+Future<void> _open(WidgetTester tester, _RequestList request, {bool requests = true}) async {
   await tester.pumpWidget(Provider<CookieRequest>.value(
     value: request,
     child: const MaterialApp(home: Scaffold(body: SwapScreen())),
   ));
   await tester.pumpAndSettle();
+  if (requests) {
+    await tester.tap(find.text('Swap requests'));
+    await tester.pumpAndSettle();
+  }
   addTearDown(() async {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }
 
 void main() {
+  for (final width in [320.0, 420.0, 1024.0]) {
+    testWidgets('swap tabs fit a $width pixel viewport', (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = Size(width, 900);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await _open(tester, _RequestList());
+      for (final label in ['Discover', 'Interested', 'Swap requests']) {
+        final bounds = tester.getRect(find.text(label));
+        expect(bounds.left, greaterThanOrEqualTo(0));
+        expect(bounds.right, lessThanOrEqualTo(width));
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('Swap starts in Discover and Interested stays inside Swap', (tester) async {
+    final request = _RequestList();
+    await _open(tester, request, requests: false);
+    expect(find.text('No pieces are available for swap yet.'), findsOneWidget);
+    expect(request.incomingLoads, 0);
+    await tester.tap(find.text('Interested'));
+    await tester.pumpAndSettle();
+    expect(find.text('No saved pieces yet.'), findsOneWidget);
+    expect(find.text('Discover'), findsOneWidget);
+    await tester.tap(find.text('Swap requests'));
+    await tester.pumpAndSettle();
+    expect(find.text('Incoming'), findsOneWidget);
+    expect(find.text('From rio'), findsOneWidget);
+  });
+
   testWidgets('request search and status filter can be cleared together', (tester) async {
     await _open(tester, _RequestList());
     await tester.enterText(find.byType(TextField), 'RIO');
