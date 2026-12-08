@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pbp_django_auth/pbp_django_auth.dart';
+import 'package:provider/provider.dart';
 import 'package:the_closet_club_mobile/modules/auth/screens/auth_screen.dart';
 import 'package:the_closet_club_mobile/modules/chat/screens/chat_screen.dart';
 import 'package:the_closet_club_mobile/modules/closet/screens/closet_screen.dart';
@@ -13,19 +15,30 @@ class MyHomePage extends StatefulWidget {
 }
 
 class _MyHomePageState extends State<MyHomePage> {
-  // Tab yang sedang aktif. Berubah saat user menekan menu bawah.
+  // Tab yang sedang aktif (0 = Feed, 4 = Account).
   int _index = 0;
 
-  final List<Widget> _pages = const [
-    FeedScreen(),
-    ClosetScreen(),
-    SwapScreen(),
-    ChatScreen(),
-    AuthScreen(),
-  ];
+  late final List<Widget> _pages;
+
+  @override
+  void initState() {
+    super.initState();
+    _pages = [
+      const FeedScreen(),
+      const ClosetScreen(),
+      const SwapScreen(),
+      const ChatScreen(),
+      AuthScreen(
+        onLoginSuccess: () {
+          setState(() => _index = 0);
+        },
+      ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
+    final request = context.read<CookieRequest>();
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -37,10 +50,26 @@ class _MyHomePageState extends State<MyHomePage> {
         ),
         backgroundColor: Theme.of(context).colorScheme.primary,
       ),
-      body: IndexedStack(index: _index, children: _pages),
+      body: IndexedStack(
+        index: _index,
+        children: [
+          _pages[0],
+          _pages[1],
+          KeyedSubtree(
+            key: ValueKey((request.loggedIn, request.jsonData['username'])),
+            child: _pages[2],
+          ),
+          _pages[3],
+          _pages[4],
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: (i) {
+          setState(() {
+            _index = i;
+          });
+        },
         destinations: const [
           NavigationDestination(icon: Icon(Icons.dynamic_feed), label: 'Feed'),
           NavigationDestination(icon: Icon(Icons.checkroom), label: 'Closet'),
