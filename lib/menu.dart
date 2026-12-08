@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pbp_django_auth/pbp_django_auth.dart';
+import 'package:provider/provider.dart';
 import 'package:the_closet_club_mobile/modules/auth/screens/auth_screen.dart';
 import 'package:the_closet_club_mobile/modules/chat/screens/chat_screen.dart';
 import 'package:the_closet_club_mobile/modules/closet/screens/closet_screen.dart';
@@ -36,6 +38,7 @@ class _MyHomePageState extends State<MyHomePage> {
 
   @override
   Widget build(BuildContext context) {
+    final request = context.read<CookieRequest>();
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -47,10 +50,23 @@ class _MyHomePageState extends State<MyHomePage> {
         ),
         backgroundColor: Theme.of(context).colorScheme.primary,
       ),
-      body: IndexedStack(index: _index, children: _pages),
+      body: IndexedStack(
+        index: _index,
+        children: [
+          _pages[0],
+          _pages[1],
+          request.loggedIn ? _pages[2] : const SizedBox.shrink(),
+          _pages[3],
+          _pages[4],
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: (i) {
+          setState(() {
+            _index = i == 2 && !request.loggedIn ? 4 : i;
+          });
+        },
         destinations: const [
           NavigationDestination(icon: Icon(Icons.dynamic_feed), label: 'Feed'),
           NavigationDestination(icon: Icon(Icons.checkroom), label: 'Closet'),
