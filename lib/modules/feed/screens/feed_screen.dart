@@ -8,6 +8,7 @@ import 'package:the_closet_club_mobile/modules/feed/auth_gate.dart';
 import 'package:the_closet_club_mobile/modules/feed/feed_style.dart';
 import 'package:the_closet_club_mobile/modules/feed/models/feed_filters.dart';
 import 'package:the_closet_club_mobile/modules/feed/models/outfit_post.dart';
+import 'package:the_closet_club_mobile/modules/feed/profile_link.dart';
 import 'package:the_closet_club_mobile/modules/feed/screens/post_detail_screen.dart';
 import 'package:the_closet_club_mobile/modules/feed/screens/post_form_screen.dart';
 import 'package:the_closet_club_mobile/modules/feed/services/feed_service.dart';
@@ -341,12 +342,14 @@ class _FeedScreenState extends State<FeedScreen> {
             crossAxisCount: 2,
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
-            childAspectRatio: 0.68,
+            childAspectRatio: 0.62,
           ),
           delegate: SliverChildBuilderDelegate(
             (context, i) => PostCard(
               post: _posts[i],
               onTap: () => _openPost(_posts[i]),
+              onAuthorTap: () =>
+                  openPublicProfile(context, _posts[i].author.username),
             ),
             childCount: _posts.length,
           ),
@@ -392,8 +395,11 @@ class _FeedScreenState extends State<FeedScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           slivers: [
             // Same rule as the web: no hero while searching or filtering.
+            // The keys stop the search field from being rebuilt (and losing
+            // focus) when the hero disappears.
             if (!_filters.hasFilters)
               SliverToBoxAdapter(
+                key: const ValueKey('feed-hero'),
                 child: FeedHero(
                   latest: _hero,
                   stats: _stats,
@@ -401,7 +407,10 @@ class _FeedScreenState extends State<FeedScreen> {
                   onOpen: _openPost,
                 ),
               ),
-            SliverToBoxAdapter(child: _toolbar()),
+            SliverToBoxAdapter(
+              key: const ValueKey('feed-toolbar'),
+              child: _toolbar(),
+            ),
             ..._results(),
           ],
         ),
