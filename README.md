@@ -259,6 +259,30 @@ Backend The Closet Club telah dideploy dan dapat diakses publik melalui Platform
 
 ## AI Disclosure
 
+### 2. Modul Feed
+
+- **Nama & NPM**: Nauval Adiva Daneshwara — 2506623074
+- **Tool AI**: Claude (Anthropic)
+- **Link Chat**: (isi dengan tautan *share* percakapan)
+
+Dalam pengembangan modul Feed, saya menggunakan AI sebagai alat bantu untuk menerjemahkan rancangan Figma dan fungsionalitas Feed versi web ke dalam aplikasi mobile berbasis Flutter. AI dimanfaatkan untuk membantu proses pengembangan tampilan, pengolahan data postingan, integrasi fitur, serta penyesuaian pengalaman pengguna agar sesuai dengan kebutuhan aplikasi.
+
+AI membantu memberikan alternatif pendekatan dan penjelasan teknis selama proses pengembangan. Namun, saran yang diberikan tidak selalu dapat langsung diterapkan karena perlu disesuaikan dengan struktur proyek, dependensi, serta mekanisme autentikasi yang telah digunakan. Oleh karena itu, setiap rekomendasi dievaluasi dan disesuaikan secara mandiri sebelum diterapkan ke dalam kode aplikasi.
+
+- **Cakupan Penggunaan**:
+  - **Pengembangan Tampilan Feed**: Memanfaatkan AI untuk membantu membangun halaman utama Feed, kartu outfit, tampilan detail postingan, dan formulir pembuatan postingan berdasarkan rancangan Figma.
+  - **Pengolahan Data Postingan**: Meminta bantuan dalam menyusun model data dan `FeedService` untuk mengambil, menampilkan, membuat, serta menghapus postingan melalui Django REST Framework.
+  - **Fitur Eksplorasi Outfit**: Menggunakan AI untuk mengembangkan fitur pencarian, pengurutan, dan filter postingan berdasarkan kategori pakaian, ukuran, kondisi, serta jenis penawaran.
+  - **Interaksi Pengguna**: Memanfaatkan AI untuk membantu implementasi fitur like dan unlike, penampilan detail outfit, serta pemilihan dan penandaan pakaian dari modul Closet ketika membuat postingan.
+  - **Debugging**: Meminta bantuan untuk mengidentifikasi dan memperbaiki kendala pada tampilan Flutter, pemrosesan data JSON, komunikasi API, serta proses pengunggahan gambar.
+
+- **Keterbatasan dan Penyesuaian Manual**:
+  - **Penyesuaian Desain**: Hasil implementasi AI disesuaikan kembali dengan rancangan Figma dan konsistensi desain aplikasi.
+  - **Integrasi Fitur**: Penyesuaian dilakukan agar data postingan, gambar, dan pakaian yang ditandai dapat terhubung dengan backend serta modul Closet.
+  - **Validasi Fungsionalitas**: Setiap fitur diperiksa dan diuji untuk memastikan pencarian, filter, like, pembuatan postingan, dan penghapusan postingan berjalan sesuai kebutuhan.
+
+Seluruh keputusan terkait desain akhir, implementasi fitur, dan integrasi modul ditentukan oleh saya sendiri. AI digunakan sebagai alat bantu pengembangan, sedangkan proses evaluasi, pengujian, dan tanggung jawab atas hasil akhir tetap berada pada saya.
+
 ### 4. Modul Chat
 
 - **Nama & NPM**: Faiz Yusuf Elriki — 2506607921
