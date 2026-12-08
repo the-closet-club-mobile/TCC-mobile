@@ -18,6 +18,7 @@ import 'package:the_closet_club_mobile/modules/chat/widgets/quick_replies.dart';
 import 'package:the_closet_club_mobile/modules/chat/widgets/report_dialog.dart';
 import 'package:the_closet_club_mobile/modules/chat/widgets/user_avatar.dart';
 import 'package:the_closet_club_mobile/modules/swap/screens/counter_offer_screen.dart';
+import 'package:the_closet_club_mobile/modules/chat/screens/public_profile_screen.dart';
 
 class ChatRoomScreen extends StatefulWidget {
   final int conversationId;
@@ -566,7 +567,12 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           ? '★ ${other.rating!.toStringAsFixed(1)} · ${other.reviewCount} reviews'
           : 'No reviews yet';
     }
-    return Row(
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: other == null
+          ? null
+          : () => openPublicProfile(context, other.username),
+      child: Row(
       children: [
         if (other != null) ...[
           UserAvatar(user: other, radius: 18),
@@ -604,6 +610,7 @@ class _ChatRoomScreenState extends State<ChatRoomScreen> {
           ),
         ),
       ],
+    ),
     );
   }
 

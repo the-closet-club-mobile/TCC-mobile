@@ -9,6 +9,7 @@ import 'package:the_closet_club_mobile/modules/chat/services/chat_service.dart';
 import 'package:the_closet_club_mobile/modules/chat/state/conversations_provider.dart';
 import 'package:the_closet_club_mobile/modules/chat/widgets/new_chat_sheet.dart';
 import 'package:the_closet_club_mobile/modules/chat/widgets/user_avatar.dart';
+import 'package:the_closet_club_mobile/modules/chat/screens/public_profile_screen.dart';
 
 /// Chat tab. The provider is scoped to this screen so the shared app skeleton stays untouched.
 class ChatScreen extends StatelessWidget {
@@ -154,7 +155,10 @@ class _ConversationListView extends StatelessWidget {
     final preview = c.isRequest ? 'Message request · ${c.preview}' : c.preview;
     return ListTile(
       onTap: () => _openRoom(context, c.id, c.other.username),
-      leading: UserAvatar(user: c.other),
+      leading: GestureDetector(
+        onTap: () => openPublicProfile(context, c.other.username),
+        child: UserAvatar(user: c.other),
+      ),
       title: Row(
         children: [
           Flexible(
