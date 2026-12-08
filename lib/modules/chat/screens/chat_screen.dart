@@ -1,10 +1,8 @@
-import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:the_closet_club_mobile/core/app_theme.dart';
 import 'package:the_closet_club_mobile/core/time_format.dart';
-import 'package:the_closet_club_mobile/modules/chat/dev/dev_login_dialog.dart';
 import 'package:the_closet_club_mobile/modules/chat/models/conversation.dart';
 import 'package:the_closet_club_mobile/modules/chat/screens/chat_room_screen.dart';
 import 'package:the_closet_club_mobile/modules/chat/services/chat_service.dart';
@@ -48,11 +46,6 @@ class _ConversationListView extends StatelessWidget {
     );
     if (result == null || !context.mounted) return;
     await _openRoom(context, result.id, result.username);
-  }
-
-  Future<void> _devLogin(BuildContext context) async {
-    final ok = await showDevLoginDialog(context);
-    if (ok && context.mounted) context.read<ConversationsProvider>().load();
   }
 
   @override
@@ -126,16 +119,6 @@ class _ConversationListView extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
             ),
-            if (provider.needsLogin && kDebugMode)
-              Padding(
-                padding: const EdgeInsets.only(top: 16),
-                child: Center(
-                  child: FilledButton(
-                    onPressed: () => _devLogin(context),
-                    child: const Text('Dev login (debug only)'),
-                  ),
-                ),
-              ),
           ],
         ),
       );
