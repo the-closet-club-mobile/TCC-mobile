@@ -273,13 +273,15 @@ class SwapCardView extends StatelessWidget {
       case 'pending':
         if (isRecipient) {
           if (!swapBlocked) {
-            children.add(_outlined('View Closet', onViewCloset));
-            children.add(
-              FilledButton(
+            if (onViewCloset != null) {
+              children.add(_outlined('View Closet', onViewCloset));
+            }
+            if (onProposeItem != null) {
+              children.add(FilledButton(
                 onPressed: busy ? null : onProposeItem,
                 child: const Text('Propose Item'),
-              ),
-            );
+              ));
+            }
           }
           children.add(_danger_('Decline', 'decline'));
         } else if (isSender) {
