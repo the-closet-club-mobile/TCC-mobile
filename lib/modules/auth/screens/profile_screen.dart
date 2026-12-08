@@ -3,6 +3,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:the_closet_club_mobile/core/api_config.dart';
 import 'package:the_closet_club_mobile/modules/auth/screens/edit_profile_screen.dart';
+
 typedef JsonMap = Map<String, dynamic>;
 
 class ProfileScreen extends StatefulWidget {
