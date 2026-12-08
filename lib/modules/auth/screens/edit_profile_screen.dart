@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:typed_data';
-import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
@@ -161,82 +160,40 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     setState(() => _isSaving = true);
 
     try {
-      if (_pickedImage == null || _pickedImageBytes == null) {
-        final payload = <String, dynamic>{
-          'bio': _bioController.text.trim(),
-          'lokasi': _lokasiController.text.trim(),
-        };
-        if (!isVerified) {
-          payload['first_name'] = _firstNameController.text.trim();
-          payload['last_name'] = _lastNameController.text.trim();
-          payload['email'] = _emailController.text.trim();
-        }
+      final payload = <String, dynamic>{
+        'bio': _bioController.text.trim(),
+        'lokasi': _lokasiController.text.trim(),
+      };
+      if (!isVerified) {
+        payload['first_name'] = _firstNameController.text.trim();
+        payload['last_name'] = _lastNameController.text.trim();
+        payload['email'] = _emailController.text.trim();
+      }
+      if (_pickedImage != null && _pickedImageBytes != null) {
+        payload['foto_profil_base64'] = base64Encode(_pickedImageBytes!);
+        payload['foto_profil_name'] = _pickedImage!.name;
+      }
 
-        final uri = Uri.parse('${ApiConfig.baseUrl}/api/accounts/profile/');
-        final httpReq = http.Request('PATCH', uri);
-        httpReq.headers['Content-Type'] = 'application/json';
-        if (request.cookies.isNotEmpty) {
-          httpReq.headers['Cookie'] = request.cookies.entries
-              .map((e) => '${e.key}=${e.value.value}')
-              .join('; ');
-          final csrf = request.cookies['csrftoken']?.value;
-          if (csrf != null) httpReq.headers['X-CSRFToken'] = csrf;
-        }
-        httpReq.body = jsonEncode(payload);
+      final res = await request.postJson(
+        '${ApiConfig.baseUrl}/api/accounts/profile/',
+        jsonEncode(payload),
+      );
 
-        final streamed = await http.Client().send(httpReq);
-        final res = await http.Response.fromStream(streamed);
-
-        if (!mounted) return;
-        if (res.statusCode >= 200 && res.statusCode < 300) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(const SnackBar(content: Text('Profile updated successfully.')));
-          Navigator.of(context).pop(true);
-        } else {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text('Update failed (${res.statusCode}): ${res.body}')));
-        }
+      if (!mounted) return;
+      if (res is Map && res['username'] != null) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            const SnackBar(content: Text('Profile updated successfully.')),
+          );
+        Navigator.of(context).pop(true);
       } else {
-        final uri = Uri.parse('${ApiConfig.baseUrl}/api/accounts/profile/');
-        final multiReq = http.MultipartRequest('PATCH', uri);
-        if (request.cookies.isNotEmpty) {
-          multiReq.headers['Cookie'] = request.cookies.entries
-              .map((e) => '${e.key}=${e.value.value}')
-              .join('; ');
-          final csrf = request.cookies['csrftoken']?.value;
-          if (csrf != null) multiReq.headers['X-CSRFToken'] = csrf;
-        }
-        if (!isVerified) {
-          multiReq.fields['first_name'] = _firstNameController.text.trim();
-          multiReq.fields['last_name'] = _lastNameController.text.trim();
-          multiReq.fields['email'] = _emailController.text.trim();
-        }
-        multiReq.fields['bio'] = _bioController.text.trim();
-        multiReq.fields['lokasi'] = _lokasiController.text.trim();
-        multiReq.files.add(
-          http.MultipartFile.fromBytes(
-            'foto_profil',
-            _pickedImageBytes!,
-            filename: _pickedImage!.name,
-          ),
-        );
-
-        final streamed = await multiReq.send();
-        final res = await http.Response.fromStream(streamed);
-
-        if (!mounted) return;
-        if (res.statusCode >= 200 && res.statusCode < 300) {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(const SnackBar(content: Text('Profile & photo updated!')));
-          Navigator.of(context).pop(true);
-        } else {
-          ScaffoldMessenger.of(context)
-            ..hideCurrentSnackBar()
-            ..showSnackBar(SnackBar(content: Text('Upload failed (${res.statusCode}): ${res.body}')));
-        }
+        final errMsg = (res is Map && res['detail'] != null)
+            ? res['detail'].toString()
+            : res.toString();
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text('Update failed: $errMsg')));
       }
     } catch (e) {
       if (!mounted) return;
