@@ -60,7 +60,12 @@ class _MyHomePageState extends State<MyHomePage> {
             child: _pages[2],
           ),
           _pages[3],
-          _pages[4],
+          KeyedSubtree(
+            key: ValueKey((
+              'account', request.loggedIn, request.jsonData['username'],
+            )),
+            child: _pages[4],
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(
