@@ -14,6 +14,7 @@ The Closet Club (TCC) Mobile adalah versi *mobile* dari platform media sosial da
 - [Fitur Utama](#fitur-utama)
 - [Peran Pengguna](#peran-pengguna)
 - [Alur Integrasi Data Mobile dan Web](#alur-integrasi-data-mobile-dan-web)
+- [Screenshot dan Demonstrasi](#screenshot-dan-demonstrasi)
 - [Teknologi dan API](#teknologi-dan-api)
 - [Panduan Instalasi](#panduan-instalasi)
 - [Modul Proyek dan Anggota Tim](#modul-proyek-dan-anggota-tim)
@@ -182,6 +183,42 @@ Endpoint daftar barang dan pengajuan memerlukan backend yang sudah memuat peruba
 
 Endpoint `GET /api/feed/posts/`, `GET /api/feed/posts/<id>/`, dan `/api/feed/stats/` dapat diakses tanpa login. Pembuatan dan penghapusan postingan, like, serta `/api/feed/my-clothes/` hanya dapat diakses setelah login. Daftar postingan menerima parameter `q` (caption, username, atau nama pakaian), `sort` (`new`, `popular`, `oldest`), `size`, `condition`, dan `offer` (boleh diulang), serta `page` (9 postingan per halaman). Pembuatan postingan memakai `multipart/form-data` dengan field `image`, `caption`, dan `clothes`.
 
+---
+
+## Screenshot dan Demonstrasi
+ 
+> *Berkas gambar visual antarmuka dan GIF demonstrasi aplikasi berada di direktori `docs/gifs/` dan `docs/screenshots/`.*
+ 
+### Tamu, Login, dan Feed
+Tanpa login, pengguna tetap dapat menjelajahi konten publik. Fitur yang membutuhkan akun mengarahkan pengguna untuk login. Setelah login, pengguna dapat menjelajahi feed, memakai pencarian dan filter, melihat detail postingan, dan menekan *Interested* untuk membuka chat dengan pemilik pakaian.
+ 
+![Alur tamu, login, dan feed](docs/gifs/flow-feed.gif)
+ 
+### Lemari Digital (My Closet)
+Menambah pakaian dengan foto, melihat detail, mengubah status ketersediaan, lalu menghapus pakaian.
+ 
+![Alur My Closet](docs/gifs/flow-closet.gif)
+ 
+### Alur Swap / Barter
+Dari pengajuan swap, permintaan masuk dan keluar, hingga kesepakatan di kartu swap pada chat.
+ 
+![Alur swap](docs/gifs/flow-swap.gif)
+ 
+### Ruang Percakapan (Chat)
+Daftar percakapan, pengiriman pesan, dan berbagi lokasi.
+ 
+![Alur chat](docs/gifs/flow-chat.gif)
+ 
+### Profil Pengguna dan Ulasan Reputasi
+<p align="center">
+  <img src="docs/screenshots/profile.jpeg" width="240" alt="Profil pengguna dan ulasan">
+</p>
+ 
+### Sinkronisasi Data Mobile dan Web
+Data yang ditambahkan dari aplikasi langsung muncul di situs web, karena keduanya memakai basis data Django yang sama.
+ 
+![Sinkronisasi mobile dan web](docs/gifs/flow-web-mobile-sync.gif)
+ 
 ---
 
 ## Teknologi dan API
