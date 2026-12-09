@@ -241,7 +241,12 @@ Data yang ditambahkan dari aplikasi langsung muncul di situs web, karena keduany
   <img src="docs/gifs/flow-web-mobile-sync.gif" alt="Sinkronisasi mobile dan web">
 </p>
  
+### Video Promosi & Demonstrasi Aplikasi
+Tonton video promosi dan demonstrasi alur penggunaan **The Closet Club (TCC) Mobile & Web** melalui tautan berikut:
+
+▶️ **[Tonton Video Promosi The Closet Club](https://drive.google.com/file/d/1iP0d_N9QF2gK470exfiyLR4EaYPqcjsv/view?usp=sharing)**
 ---
+
 
 ## Teknologi dan API
 
