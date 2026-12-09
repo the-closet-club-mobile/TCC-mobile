@@ -44,9 +44,8 @@ class _SwapReviewScreenState extends State<SwapReviewScreen> {
       _error = null;
     });
     try {
-      await SwapService(context.read<CookieRequest>()).submitReview(
-        widget.requestId, _rating!, _comment.text,
-      );
+      await SwapService(context.read<CookieRequest>())
+          .submitReview(widget.requestId, _rating!, _comment.text);
       if (mounted) Navigator.of(context).pop(true);
     } on SwapException catch (e) {
       if (mounted && e.unauthorized) {
@@ -76,11 +75,15 @@ class _SwapReviewScreenState extends State<SwapReviewScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const SizedBox(height: 8),
-                  Text('Swap with ${widget.username}',
-                      style: Theme.of(context).textTheme.titleLarge),
+                  Text(
+                    'Swap with ${widget.username}',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                   const SizedBox(height: 8),
-                  Text('Swap #${widget.requestId}',
-                      style: Theme.of(context).textTheme.bodySmall),
+                  Text(
+                    'Swap #${widget.requestId}',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                   if (yourPiece != null && theirPiece != null) ...[
                     const SizedBox(height: 16),
                     Container(
@@ -109,10 +112,14 @@ class _SwapReviewScreenState extends State<SwapReviewScreen> {
                     ),
                   ],
                   const SizedBox(height: 24),
-                  Text('Rating', style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    'Rating',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   FormField<int>(
-                    validator: (value) => value == null ? 'Choose a rating.' : null,
+                    validator: (value) =>
+                        value == null ? 'Choose a rating.' : null,
                     builder: (field) => Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -122,25 +129,35 @@ class _SwapReviewScreenState extends State<SwapReviewScreen> {
                               Semantics(
                                 selected: field.value == rating,
                                 child: IconButton(
-                                  tooltip: '$rating ${rating == 1 ? 'star' : 'stars'}',
+                                  tooltip:
+                                      '$rating ${rating == 1 ? 'star' : 'stars'}',
                                   iconSize: 32,
                                   color: AppColors.forest,
-                                  onPressed: _saving ? null : () {
-                                    field.didChange(rating);
-                                    setState(() => _rating = rating);
-                                  },
-                                  icon: Icon(rating <= (field.value ?? 0)
-                                      ? Icons.star_rounded : Icons.star_outline_rounded),
+                                  onPressed: _saving
+                                      ? null
+                                      : () {
+                                          field.didChange(rating);
+                                          setState(() => _rating = rating);
+                                        },
+                                  icon: Icon(
+                                    rating <= (field.value ?? 0)
+                                        ? Icons.star_rounded
+                                        : Icons.star_outline_rounded,
+                                  ),
                                 ),
                               ),
                           ],
                         ),
                         if (field.value != null)
-                          Text('${field.value} / 5',
-                              style: Theme.of(context).textTheme.bodySmall),
+                          Text(
+                            '${field.value} / 5',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
                         if (field.hasError)
-                          Text(field.errorText!,
-                              style: const TextStyle(color: AppColors.danger)),
+                          Text(
+                            field.errorText!,
+                            style: const TextStyle(color: AppColors.danger),
+                          ),
                       ],
                     ),
                   ),
@@ -151,17 +168,18 @@ class _SwapReviewScreenState extends State<SwapReviewScreen> {
                     minLines: 4,
                     maxLines: 7,
                     decoration: const InputDecoration(
-                      labelText: 'Comment',
+                      labelText: 'Comment (optional)',
                       hintText: 'How did the swap go?',
                       alignLabelWithHint: true,
                       border: OutlineInputBorder(),
                     ),
-                    validator: (value) => (value ?? '').trim().isEmpty
-                        ? 'Write a short review.' : null,
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 16),
-                    Text(_error!, style: const TextStyle(color: AppColors.danger)),
+                    Text(
+                      _error!,
+                      style: const TextStyle(color: AppColors.danger),
+                    ),
                   ],
                   const SizedBox(height: 24),
                   FilledButton(

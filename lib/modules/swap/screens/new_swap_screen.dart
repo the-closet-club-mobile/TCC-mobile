@@ -12,7 +12,13 @@ class NewSwapScreen extends StatefulWidget {
   final bool embedded;
   final ValueChanged<bool?>? onFinished;
 
-  const NewSwapScreen({super.key, this.interested = false, this.closetUsername, this.embedded = false, this.onFinished});
+  const NewSwapScreen({
+    super.key,
+    this.interested = false,
+    this.closetUsername,
+    this.embedded = false,
+    this.onFinished,
+  });
 
   @override
   State<NewSwapScreen> createState() => _NewSwapScreenState();
@@ -72,15 +78,17 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
     setState(() => _skippedIds.add(item.id));
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        content: Text('Skipped ${item.name}.'),
-        action: SnackBarAction(
-          label: 'Undo',
-          onPressed: () {
-            if (mounted) setState(() => _skippedIds.remove(item.id));
-          },
+      ..showSnackBar(
+        SnackBar(
+          content: Text('Skipped ${item.name}.'),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () {
+              if (mounted) setState(() => _skippedIds.remove(item.id));
+            },
+          ),
         ),
-      ));
+      );
   }
 
   @override
@@ -127,7 +135,8 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
         items = widget.interested
             ? interests.map((interest) => interest.item).toList()
             : (await _service.getAvailableItems())
-                .where((item) => !interestIds.containsKey(item.id)).toList();
+                  .where((item) => !interestIds.containsKey(item.id))
+                  .toList();
       }
       if (!mounted || version != _loadVersion) return;
       setState(() {
@@ -156,10 +165,18 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Remove saved piece?'),
-        content: const Text('This removes the piece from Interested. Any existing swap request stays unchanged.'),
+        content: const Text(
+          'This removes the piece from Interested. Any existing swap request stays unchanged.',
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Back')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Remove')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Back'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Remove'),
+          ),
         ],
       ),
     );
@@ -176,7 +193,10 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
         _finish();
         return;
       }
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -214,13 +234,20 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                     child: ColoredBox(
                       color: AppColors.surface,
                       child: item.photo == null
-                          ? const Icon(Icons.checkroom, size: 48, color: AppColors.forest)
+                          ? const Icon(
+                              Icons.checkroom,
+                              size: 48,
+                              color: AppColors.forest,
+                            )
                           : Image.network(
                               item.photo!,
                               fit: BoxFit.contain,
                               semanticLabel: item.name,
                               errorBuilder: (_, _, _) => const Center(
-                                child: Icon(Icons.broken_image_outlined, size: 48),
+                                child: Icon(
+                                  Icons.broken_image_outlined,
+                                  size: 48,
+                                ),
                               ),
                             ),
                     ),
@@ -236,13 +263,15 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                 Text('Size: ${item.size == 'ONE' ? 'One size' : item.size}'),
                 if (item.condition != null) ...[
                   const SizedBox(height: 8),
-                  Text('Condition: ${switch (item.condition) {
-                    'new' => 'Brand new',
-                    'very_good' => 'Very good',
-                    'good' => 'Good',
-                    'fair' => 'Fair',
-                    _ => item.condition!,
-                  }}'),
+                  Text(
+                    'Condition: ${switch (item.condition) {
+                      'new' => 'Brand new',
+                      'very_good' => 'Very good',
+                      'good' => 'Good',
+                      'fair' => 'Fair',
+                      _ => item.condition!,
+                    }}',
+                  ),
                 ],
                 const SizedBox(height: 8),
                 Text(switch (item.status) {
@@ -255,11 +284,15 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                 }),
                 if (item.description?.trim().isNotEmpty == true) ...[
                   const SizedBox(height: 16),
-                  Text('Description', style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    'Description',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 6),
                   Text(item.description!),
                 ],
-                if (widget.interested && _activeRequests.containsKey(item.id)) ...[
+                if (widget.interested &&
+                    _activeRequests.containsKey(item.id)) ...[
                   const SizedBox(height: 20),
                   Text(_itemNotice(item)),
                   const SizedBox(height: 12),
@@ -267,9 +300,12 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                     onPressed: () => Navigator.of(context).pop(false),
                     child: const Text('View outgoing requests'),
                   ),
-                ] else if (widget.interested && _availability[item.id] == false) ...[
+                ] else if (widget.interested &&
+                    _availability[item.id] == false) ...[
                   const SizedBox(height: 20),
-                  const Text('This piece is no longer available for a new swap request.'),
+                  const Text(
+                    'This piece is no longer available for a new swap request.',
+                  ),
                 ] else if (widget.closetUsername == null &&
                     (item.status == 'barter' || item.status == 'top_up')) ...[
                   const SizedBox(height: 24),
@@ -300,24 +336,24 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
     bool? confirmed;
     try {
       confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Send swap request?'),
-        content: Text(
-          'Request ${item.name} from ${item.owner}? '
-          'The owner can then choose a piece from your closet.',
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Send swap request?'),
+          content: Text(
+            'Request ${item.name} from ${item.owner}? '
+            'The owner can then choose a piece from your closet.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Send request'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Send request'),
-          ),
-        ],
-      ),
       );
     } finally {
       if (mounted) setState(() => _confirming = false);
@@ -362,9 +398,18 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
             children: [
               SizedBox(
                 width: double.infinity,
-                height: (MediaQuery.sizeOf(context).height * .36).clamp(180.0, 340.0),
+                height: (MediaQuery.sizeOf(context).height * .36).clamp(
+                  180.0,
+                  340.0,
+                ),
                 child: item.photo == null
-                    ? const Center(child: Icon(Icons.checkroom, size: 64, color: AppColors.forest))
+                    ? const Center(
+                        child: Icon(
+                          Icons.checkroom,
+                          size: 64,
+                          color: AppColors.forest,
+                        ),
+                      )
                     : Image.network(
                         item.photo!,
                         fit: BoxFit.contain,
@@ -383,8 +428,15 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    child: Text(_itemNotice(item), style: Theme.of(context).textTheme.labelMedium?.copyWith(color: AppColors.cream)),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    child: Text(
+                      _itemNotice(item),
+                      style: Theme.of(context).textTheme.labelMedium
+                          ?.copyWith(color: AppColors.cream),
+                    ),
                   ),
                 ),
               ),
@@ -397,28 +449,42 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
               children: [
                 Text(item.name, style: Theme.of(context).textTheme.titleLarge),
                 const SizedBox(height: 8),
-                Text('Size ${item.size == 'ONE' ? 'One size' : item.size}${condition == null ? '' : ' · $condition'}'),
+                Text(
+                  'Size ${item.size == 'ONE' ? 'One size' : item.size}${condition == null ? '' : ' · $condition'}',
+                ),
                 const SizedBox(height: 4),
-                Text('From ${item.owner}', style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  'From ${item.owner}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
                 const SizedBox(height: 20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     IconButton.filled(
                       tooltip: 'Skip piece',
-                      style: IconButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: AppColors.surface),
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.danger,
+                        foregroundColor: AppColors.surface,
+                      ),
                       onPressed: busy ? null : () => _skip(item),
                       icon: const Icon(Icons.close),
                     ),
                     Flexible(
                       child: TextButton(
                         onPressed: busy ? null : () => _showDetails(item),
-                        child: const Text('View details', textAlign: TextAlign.center),
+                        child: const Text(
+                          'View details',
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
                     IconButton.filled(
                       tooltip: 'Request swap',
-                      style: IconButton.styleFrom(backgroundColor: AppColors.forest, foregroundColor: AppColors.cream),
+                      style: IconButton.styleFrom(
+                        backgroundColor: AppColors.forest,
+                        foregroundColor: AppColors.cream,
+                      ),
                       onPressed: busy ? null : () => _propose(item),
                       icon: const Icon(Icons.check),
                     ),
@@ -435,17 +501,30 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
   @override
   Widget build(BuildContext context) {
     final query = _searchController.text.trim().toLowerCase();
-    final matchingItems = _items.where((item) =>
-        (_statusFilter.isEmpty || item.status == _statusFilter) && (
-        item.name.toLowerCase().contains(query) ||
-        item.owner.toLowerCase().contains(query) ||
-        item.size.toLowerCase().contains(query))).toList();
-    final visibleItems = matchingItems.where((item) =>
-        !_isDiscover || !_skippedIds.contains(item.id)).toList();
+    final matchingItems = _items
+        .where(
+          (item) =>
+              (_statusFilter.isEmpty || item.status == _statusFilter) &&
+              (item.name.toLowerCase().contains(query) ||
+                  item.owner.toLowerCase().contains(query) ||
+                  item.size.toLowerCase().contains(query)),
+        )
+        .toList();
+    final visibleItems = matchingItems
+        .where((item) => !_isDiscover || !_skippedIds.contains(item.id))
+        .toList();
     return Scaffold(
-      appBar: widget.embedded ? null : AppBar(title: Text(widget.closetUsername != null
-          ? "${widget.closetUsername}'s closet"
-          : widget.interested ? 'Interested' : 'Choose a piece to swap')),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              title: Text(
+                widget.closetUsername != null
+                    ? "${widget.closetUsername}'s closet"
+                    : widget.interested
+                    ? 'Interested'
+                    : 'Choose a piece to swap',
+              ),
+            ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -462,7 +541,8 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                               child: Text(
                                 widget.closetUsername != null
                                     ? 'No pieces to show.'
-                                    : widget.interested ? 'No saved pieces yet.'
+                                    : widget.interested
+                                    ? 'No saved pieces yet.'
                                     : 'No pieces are available for swap yet.',
                                 textAlign: TextAlign.center,
                                 style: Theme.of(context).textTheme.bodyMedium,
@@ -507,11 +587,19 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                               spacing: 8,
                               runSpacing: 8,
                               children: [
-                                for (final (value, label) in [('', 'All'), ('barter', 'Swap only'), ('top_up', 'Swap + top-up')])
+                                for (final (value, label) in [
+                                  ('', 'All'),
+                                  ('barter', 'Swap only'),
+                                  ('top_up', 'Swap + top-up'),
+                                ])
                                   ChoiceChip(
                                     label: Text(label),
                                     selected: _statusFilter == value,
-                                    onSelected: _sending ? null : (_) => setState(() => _statusFilter = value),
+                                    onSelected: _sending
+                                        ? null
+                                        : (_) => setState(
+                                            () => _statusFilter = value,
+                                          ),
                                   ),
                               ],
                             ),
@@ -521,17 +609,24 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                             Align(
                               alignment: Alignment.centerRight,
                               child: TextButton.icon(
-                                onPressed: _sending ? null : () {
-                                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                                  setState(() => _skippedIds.clear());
-                                },
+                                onPressed: _sending
+                                    ? null
+                                    : () {
+                                        ScaffoldMessenger.of(context)
+                                            .hideCurrentSnackBar();
+                                        setState(() => _skippedIds.clear());
+                                      },
                                 icon: const Icon(Icons.replay),
-                                label: Text('Review skipped (${_skippedIds.length})'),
+                                label: Text(
+                                  'Review skipped (${_skippedIds.length})',
+                                ),
                               ),
                             ),
                           if (_isDiscover && visibleItems.isNotEmpty) ...[
-                            Text('Swipe left to skip, right to request a swap.',
-                                style: Theme.of(context).textTheme.bodySmall),
+                            Text(
+                              'Swipe left to skip, right to request a swap.',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
                             const SizedBox(height: 8),
                           ],
                           if (visibleItems.isEmpty)
@@ -553,95 +648,143 @@ class _NewSwapScreenState extends State<NewSwapScreen> {
                             child: const Text('Retry'),
                           ),
                         ] else
-                          for (final item in _isDiscover ? visibleItems.take(1) : visibleItems)
+                          for (final item
+                              in _isDiscover
+                                  ? visibleItems.take(1)
+                                  : visibleItems)
                             Align(
                               alignment: Alignment.topCenter,
                               child: ConstrainedBox(
-                                constraints: BoxConstraints(maxWidth: _isDiscover ? 420 : double.infinity),
+                                constraints: BoxConstraints(
+                                  maxWidth: _isDiscover ? 420 : double.infinity,
+                                ),
                                 child: Dismissible(
-                              key: ValueKey(item.id),
-                              direction: _isDiscover && !_sending && !_showingDetails && !_confirming
-                                  ? DismissDirection.horizontal
-                                  : DismissDirection.none,
-                              confirmDismiss: (direction) async {
-                                if (_sending || _showingDetails || _confirming) return false;
-                                if (direction == DismissDirection.startToEnd) {
-                                  await _propose(item);
-                                  return false;
-                                }
-                                return true;
-                              },
-                              onDismissed: (_) => _skip(item),
-                              background: Container(
-                                margin: const EdgeInsets.all(4),
-                                padding: const EdgeInsets.symmetric(horizontal: 20),
-                                alignment: Alignment.centerLeft,
-                                decoration: BoxDecoration(
-                                  color: AppColors.forest,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.swap_horiz, color: AppColors.cream),
-                                    SizedBox(width: 8),
-                                    Text('Request swap', style: TextStyle(color: AppColors.cream)),
-                                  ],
-                                ),
-                              ),
-                              secondaryBackground: Container(
-                                margin: const EdgeInsets.all(4),
-                                padding: const EdgeInsets.symmetric(horizontal: 20),
-                                alignment: Alignment.centerRight,
-                                decoration: BoxDecoration(
-                                  color: AppColors.sand,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.skip_next, color: AppColors.forest),
-                                    SizedBox(width: 8),
-                                    Text('Skip'),
-                                  ],
-                                ),
-                              ),
-                              child: _isDiscover ? _discoveryCard(item) : Card(
-                              child: ListTile(
-                                leading: SizedBox(
-                                  width: 56,
-                                  height: 56,
-                                  child: item.photo == null
-                                      ? const Icon(Icons.checkroom)
-                                      : Image.network(
-                                          item.photo!,
-                                          fit: BoxFit.cover,
-                                          errorBuilder: (_, _, _) => const Icon(
-                                            Icons.broken_image_outlined,
+                                  key: ValueKey(item.id),
+                                  direction:
+                                      _isDiscover &&
+                                          !_sending &&
+                                          !_showingDetails &&
+                                          !_confirming
+                                      ? DismissDirection.horizontal
+                                      : DismissDirection.none,
+                                  confirmDismiss: (direction) async {
+                                    if (_sending ||
+                                        _showingDetails ||
+                                        _confirming) {
+                                      return false;
+                                    }
+                                    if (direction ==
+                                        DismissDirection.startToEnd) {
+                                      await _propose(item);
+                                      return false;
+                                    }
+                                    return true;
+                                  },
+                                  onDismissed: (_) => _skip(item),
+                                  background: Container(
+                                    margin: const EdgeInsets.all(4),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                    ),
+                                    alignment: Alignment.centerLeft,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.forest,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.swap_horiz,
+                                          color: AppColors.cream,
+                                        ),
+                                        SizedBox(width: 8),
+                                        Text(
+                                          'Request swap',
+                                          style: TextStyle(
+                                            color: AppColors.cream,
                                           ),
                                         ),
-                                ),
-                                title: Text(item.name),
-                                subtitle: Text(
-                                  '${item.owner} · ${item.size}\n'
-                                  '${_itemNotice(item)}',
-                                ),
-                                isThreeLine: true,
-                                trailing: widget.closetUsername != null ? null
-                                    : widget.interested
-                                        ? IconButton(
-                                            tooltip: 'Remove from Interested',
-                                            onPressed: _sending ? null : () => _removeInterest(item),
-                                            icon: const Icon(Icons.bookmark_remove_outlined),
-                                          )
-                                        : IconButton(
-                                            tooltip: 'Skip piece',
-                                            onPressed: _sending ? null : () => _skip(item),
-                                            icon: const Icon(Icons.close),
+                                      ],
+                                    ),
+                                  ),
+                                  secondaryBackground: Container(
+                                    margin: const EdgeInsets.all(4),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 20,
+                                    ),
+                                    alignment: Alignment.centerRight,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.sand,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: const Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.skip_next,
+                                          color: AppColors.forest,
+                                        ),
+                                        SizedBox(width: 8),
+                                        Text('Skip'),
+                                      ],
+                                    ),
+                                  ),
+                                  child: _isDiscover
+                                      ? _discoveryCard(item)
+                                      : Card(
+                                          child: ListTile(
+                                            leading: SizedBox(
+                                              width: 56,
+                                              height: 56,
+                                              child: item.photo == null
+                                                  ? const Icon(Icons.checkroom)
+                                                  : Image.network(
+                                                      item.photo!,
+                                                      fit: BoxFit.cover,
+                                                      errorBuilder: (_, _, _) =>
+                                                          const Icon(
+                                                            Icons
+                                                                .broken_image_outlined,
+                                                          ),
+                                                    ),
+                                            ),
+                                            title: Text(item.name),
+                                            subtitle: Text(
+                                              '${item.owner} · ${item.size}\n'
+                                              '${_itemNotice(item)}',
+                                            ),
+                                            isThreeLine: true,
+                                            trailing:
+                                                widget.closetUsername != null
+                                                ? null
+                                                : widget.interested
+                                                ? IconButton(
+                                                    tooltip: 'Remove from Interested',
+                                                    onPressed: _sending
+                                                        ? null
+                                                        : () => _removeInterest(
+                                                            item,
+                                                          ),
+                                                    icon: const Icon(
+                                                      Icons
+                                                          .bookmark_remove_outlined,
+                                                    ),
+                                                  )
+                                                : IconButton(
+                                                    tooltip: 'Skip piece',
+                                                    onPressed: _sending
+                                                        ? null
+                                                        : () => _skip(item),
+                                                    icon: const Icon(
+                                                      Icons.close,
+                                                    ),
+                                                  ),
+                                            onTap: _sending
+                                                ? null
+                                                : () => _showDetails(item),
                                           ),
-                                onTap: _sending ? null : () => _showDetails(item),
-                              ),
-                              ),
+                                        ),
                                 ),
                               ),
                             ),

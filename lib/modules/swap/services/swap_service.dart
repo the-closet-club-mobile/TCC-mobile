@@ -41,8 +41,13 @@ class SwapService {
     if (data is Map && data.containsKey('detail')) {
       final detail = data['detail'].toString();
       final unauthorized = detail.toLowerCase().contains('credentials');
-      if (unauthorized && identical(session, request.jsonData) &&
-          wasLoggedIn == request.loggedIn) {
+      final sameSession =
+          identical(session, request.jsonData) &&
+          wasLoggedIn == request.loggedIn;
+      if (unauthorized && !sameSession) {
+        throw const SwapException('Your session changed. Please refresh Swap.');
+      }
+      if (unauthorized) {
         request.loggedIn = false;
       }
       throw SwapException(
@@ -76,7 +81,14 @@ class SwapService {
   }
 
   Future<String> performAction(int requestId, String action) async {
-    if (!{'accept', 'decline', 'cancel', 'start', 'complete', 'keep'}.contains(action)) {
+    if (!{
+      'accept',
+      'decline',
+      'cancel',
+      'start',
+      'complete',
+      'keep',
+    }.contains(action)) {
       throw ArgumentError.value(action, 'action');
     }
     final data = await _fetch('requests/$requestId/actions/$action/', body: {});
@@ -87,28 +99,43 @@ class SwapService {
   }
 
   Future<void> submitReview(int requestId, int rating, String comment) async {
-    final data = await _fetch('requests/$requestId/review/', body: {
-      'rating': rating.toString(),
-      'komentar': comment.trim(),
-    });
+    final data = await _fetch(
+      'requests/$requestId/review/',
+      body: {'rating': rating.toString(), 'komentar': comment.trim()},
+    );
     if (data is! Map || data['request'] is! Map) {
       throw const SwapException('Unexpected response from the server.');
     }
   }
 
-  Future<List<({int id, SwapItem item, bool? available, int? activeRequestId, String? activeRequestStatus})>> getInterests() async {
+  Future<
+    List<
+      ({
+        int id,
+        SwapItem item,
+        bool? available,
+        int? activeRequestId,
+        String? activeRequestStatus,
+      })
+    >
+  >
+  getInterests() async {
     final data = await _fetch('interests/');
     if (data is! List) {
       throw const SwapException('Unexpected response from the server.');
     }
     try {
-      return data.map((entry) => (
-        id: entry['id'] as int,
-        item: SwapItem.fromJson(entry['item'] as Map<String, dynamic>),
-        available: entry['available'] as bool?,
-        activeRequestId: entry['active_request_id'] as int?,
-        activeRequestStatus: entry['active_request_status'] as String?,
-      )).toList();
+      return data
+          .map(
+            (entry) => (
+              id: entry['id'] as int,
+              item: SwapItem.fromJson(entry['item'] as Map<String, dynamic>),
+              available: entry['available'] as bool?,
+              activeRequestId: entry['active_request_id'] as int?,
+              activeRequestStatus: entry['active_request_status'] as String?,
+            ),
+          )
+          .toList();
     } on TypeError {
       throw const SwapException('Unexpected item data from the server.');
     }
@@ -128,13 +155,17 @@ class SwapService {
         '${ApiConfig.baseUrl}/closet/api/users/${Uri.encodeComponent(username)}/items/',
       );
     } catch (_) {
-      throw const SwapException('Could not load this closet. Please try again.');
+      throw const SwapException(
+        'Could not load this closet. Please try again.',
+      );
     }
     if (data is! List) {
       throw const SwapException('Could not load this closet.');
     }
     try {
-      return data.map((item) => SwapItem.fromJson(item as Map<String, dynamic>)).toList();
+      return data
+          .map((item) => SwapItem.fromJson(item as Map<String, dynamic>))
+          .toList();
     } on TypeError {
       throw const SwapException('Unexpected item data from the server.');
     }
@@ -145,7 +176,9 @@ class SwapService {
     try {
       return CounterOfferOptions.fromJson(data as Map<String, dynamic>);
     } on TypeError {
-      throw const SwapException('Unexpected counter-offer data from the server.');
+      throw const SwapException(
+        'Unexpected counter-offer data from the server.',
+      );
     }
   }
 
@@ -155,12 +188,17 @@ class SwapService {
     required String topUpPayer,
     String? topUpAmount,
   }) async {
-    final data = await _fetch('requests/$requestId/counter/', body: {
-      'offered_item': itemId,
-      'top_up_payer': topUpPayer,
-      if (topUpPayer != 'none') 'top_up_amount': topUpAmount,
-    });
-    if (data is! Map || data['id'] != requestId || data['status'] != 'countered') {
+    final data = await _fetch(
+      'requests/$requestId/counter/',
+      body: {
+        'offered_item': itemId,
+        'top_up_payer': topUpPayer,
+        if (topUpPayer != 'none') 'top_up_amount': topUpAmount,
+      },
+    );
+    if (data is! Map ||
+        data['id'] != requestId ||
+        data['status'] != 'countered') {
       throw const SwapException('Unexpected response from the server.');
     }
   }
