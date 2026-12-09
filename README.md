@@ -4,7 +4,7 @@
 
 The Closet Club (TCC) Mobile adalah versi *mobile* dari platform media sosial dan barter busana The Closet Club yang menghubungkan para pecinta gaya hidup berkelanjutan (*sustainable living*). Aplikasi ini dibangun dengan Flutter dan terhubung ke situs web TCC dari Proyek Tengah Semester melalui *web service* Django REST Framework sehingga pertukaran pakaian (*swap/barter*), lemari digital (*digital closet*), inspirasi *outfit feed*, dan komunikasi langsung dapat diakses langsung dari ponsel.
 
-[**Situs Web The Closet Club**](https://faiz-yusuf51-the-closet-club.pws.cs.ui.ac.id) · [**Desain Figma**](https://www.figma.com/design/36o8v7Kpihl96GwMuIg4Of/TCC?node-id=333-2249&t=ZflLifSc8F03UHF3-1) · [**Download APK**](https://github.com/the-closet-club-mobile/TCC-mobile/releases/latest/download/the-closet-club.apk)
+[**Situs Web The Closet Club**](https://faiz-yusuf51-the-closet-club.pws.cs.ui.ac.id) · [**Desain Figma**](https://www.figma.com/design/J0qX3Zzg8MoB0V0tbXXUo8/TCC-mobile) · [**Download APK**](https://github.com/the-closet-club-mobile/TCC-mobile/releases/latest/download/the-closet-club.apk)
 
 ---
 
@@ -210,7 +210,7 @@ Ikuti petunjuk di bawah ini untuk menjalankan TCC Mobile pada komputer lokal And
 
 **1. Clone repositori Git**
 ```bash
-git clone [https://github.com/the-closet-club-mobile/TCC-mobile.git](https://github.com/the-closet-club-mobile/TCC-mobile.git)
+git clone https://github.com/the-closet-club-mobile/TCC-mobile.git
 cd the_closet_club_mobile
 ```
 
@@ -260,7 +260,7 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
 
 Referensi desain purwarupa (*wireframe* dan *high-fidelity mockups*) aplikasi The Closet Club tersedia pada tautan Figma berikut:
 
-[**Buka Desain The Closet Club di Figma**](https://www.figma.com/design/36o8v7Kpihl96GwMuIg4Of/TCC?node-id=333-2249&t=ZflLifSc8F03UHF3-1)
+[**Buka Desain The Closet Club di Figma**](https://www.figma.com/design/J0qX3Zzg8MoB0V0tbXXUo8/TCC-mobile)
 
 ---
 
