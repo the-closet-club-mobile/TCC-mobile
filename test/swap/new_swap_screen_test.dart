@@ -13,12 +13,22 @@ class _SwapRequest extends CookieRequest {
     if (url.endsWith('/interests/')) return [];
     return [
       {
-        'id': 1, 'name': 'Cotton shirt', 'owner': 'alex',
-        'photo': null, 'size': 'M', 'status': 'barter', 'condition': 'good',
+        'id': 1,
+        'name': 'Cotton shirt',
+        'owner': 'alex',
+        'photo': null,
+        'size': 'M',
+        'status': 'barter',
+        'condition': 'good',
       },
       {
-        'id': 2, 'name': 'Denim jacket', 'owner': 'sam',
-        'photo': null, 'size': 'L', 'status': 'top_up', 'condition': 'very_good',
+        'id': 2,
+        'name': 'Denim jacket',
+        'owner': 'sam',
+        'photo': null,
+        'size': 'L',
+        'status': 'top_up',
+        'condition': 'very_good',
       },
     ];
   }
@@ -27,24 +37,31 @@ class _SwapRequest extends CookieRequest {
   Future<dynamic> postJson(String url, dynamic data) async {
     sentRequests++;
     if (rejectRequest) return {'detail': 'This piece is no longer available.'};
-    return {'created': true, 'request': {'id': 1}};
+    return {
+      'created': true,
+      'request': {'id': 1},
+    };
   }
 }
 
 Future<void> _open(WidgetTester tester, _SwapRequest request) async {
-  await tester.pumpWidget(Provider<CookieRequest>.value(
-    value: request,
-    child: MaterialApp(
-      home: Builder(builder: (context) => Scaffold(
-        body: TextButton(
-          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) => const NewSwapScreen(),
-          )),
-          child: const Text('Open swap'),
+  await tester.pumpWidget(
+    Provider<CookieRequest>.value(
+      value: request,
+      child: MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const NewSwapScreen()),
+              ),
+              child: const Text('Open swap'),
+            ),
+          ),
         ),
-      )),
+      ),
     ),
-  ));
+  );
   await tester.tap(find.text('Open swap'));
   await tester.pumpAndSettle();
 }
@@ -55,7 +72,9 @@ Future<void> _swipeRight(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('skip, undo and restore do not send a swap request', (tester) async {
+  testWidgets('skip, undo and restore do not send a swap request', (
+    tester,
+  ) async {
     final request = _SwapRequest();
     await _open(tester, request);
     await tester.drag(find.byType(Dismissible).first, const Offset(-700, 0));
@@ -73,7 +92,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('cancelling a right swipe leaves the piece and sends nothing', (tester) async {
+  testWidgets('cancelling a right swipe leaves the piece and sends nothing', (
+    tester,
+  ) async {
     final request = _SwapRequest();
     await _open(tester, request);
     await _swipeRight(tester);
@@ -85,7 +106,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('failed right swipe keeps the piece available to retry', (tester) async {
+  testWidgets('failed right swipe keeps the piece available to retry', (
+    tester,
+  ) async {
     final request = _SwapRequest()..rejectRequest = true;
     await _open(tester, request);
     await _swipeRight(tester);
@@ -97,7 +120,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('confirming a right swipe sends once and returns to requests', (tester) async {
+  testWidgets('confirming a right swipe sends once and returns to requests', (
+    tester,
+  ) async {
     final request = _SwapRequest();
     await _open(tester, request);
     await _swipeRight(tester);
@@ -108,7 +133,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('search and swap type work together and search can be cleared', (tester) async {
+  testWidgets('search and swap type work together and search can be cleared', (
+    tester,
+  ) async {
     final request = _SwapRequest();
     await _open(tester, request);
     await tester.enterText(find.byType(TextField), 'SAM');
