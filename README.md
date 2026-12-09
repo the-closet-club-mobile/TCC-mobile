@@ -399,7 +399,7 @@ Seluruh keputusan akhir terkait rancangan antarmuka, pemilihan pendekatan implem
 
 ### Modul Closet
  
-- **Nama & NPM**: Nadya Alyssa Azzahra — ISI_NPM
+- **Nama & NPM**: Nadya Alyssa Azzahra — 2506599270
 - **Tool AI**: ChatGPT
 - **Link Chat**:                            
   - https://chatgpt.com/share/6b1968bb-afcc-83ec-b637-de7a0f5c3d0f    
