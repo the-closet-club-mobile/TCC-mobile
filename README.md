@@ -397,6 +397,32 @@ AI membantu memberikan alternatif pendekatan dan penjelasan teknis selama proses
 
 Seluruh keputusan akhir terkait rancangan antarmuka, pemilihan pendekatan implementasi, penyesuaian kode, dan integrasi dengan modul lain ditentukan oleh saya sendiri. AI digunakan sebagai alat bantu pembelajaran dan konsultasi teknis, sedangkan proses pemeriksaan, pengujian, perbaikan, dan tanggung jawab atas hasil akhir implementasi tetap berada pada saya.
 
+### Modul Closet
+ 
+- **Nama & NPM**: Nadya Alyssa Azzahra — ISI_NPM
+- **Tool AI**: ChatGPT
+- **Link Chat**:                            
+  - https://chatgpt.com/share/6b1968bb-afcc-83ec-b637-de7a0f5c3d0f    
+  - https://chatgpt.com/share/6b1968eb-b478-83ec-83bd-715e2266a711
+ 
+Dalam pengembangan modul Closet, saya menggunakan AI sebagai alat bantu untuk menerjemahkan fungsionalitas lemari digital versi web ke dalam aplikasi mobile berbasis Flutter. AI dimanfaatkan untuk memahami dan mengembangkan *endpoint* Django REST Framework (DRF), model data dan layanan di Flutter, antarmuka lemari digital, serta membantu proses debugging, penggunaan Git, dan dokumentasi.
+ 
+AI membantu memberikan alternatif pendekatan dan penjelasan teknis selama proses pengembangan. Namun, saran yang diberikan tidak selalu dapat langsung diterapkan karena perlu disesuaikan dengan struktur proyek, dependensi, serta mekanisme autentikasi yang telah digunakan. Oleh karena itu, setiap rekomendasi dievaluasi dan disesuaikan secara mandiri sebelum diterapkan ke dalam kode aplikasi.
+ 
+- **Cakupan Penggunaan**:
+  - **Pengembangan Backend dan REST API**: Meminta bantuan dalam menyusun *serializer* dan *view* DRF pada direktori `closet/api/`, yaitu endpoint daftar pakaian dengan pencarian dan filter, penambahan pakaian dengan unggahan foto, detail, pengubahan, penghapusan, serta katalog publik pakaian milik pengguna lain. Pembahasan mencakup validasi foto, autentikasi berbasis sesi melalui `CsrfExemptSessionAuthentication`, dan penerapan kembali aturan penguncian pakaian dari `closet/locks.py` agar pakaian yang sedang dalam proses swap atau sudah ditukar tidak dapat dihapus atau diubah statusnya.
+  - **Implementasi Antarmuka Flutter**: Menggunakan AI untuk mempelajari dan menyusun struktur model `Clothing`, `ClosetService`, serta tampilan daftar pakaian berbentuk grid dengan pencarian, filter status, dan *pull-to-refresh*, formulir tambah dan ubah pakaian dengan pemilihan foto dari galeri atau kamera, halaman detail, pengubahan status ketersediaan, dan dialog konfirmasi penghapusan.
+  - **Integrasi Antarmodul**: Berdiskusi mengenai pemanfaatan endpoint katalog publik oleh modul lain, yaitu profil publik dan penawaran balasan pada modul Swap, serta penyambungan tombol *View Closet* pada kartu swap di modul Chat.
+  - **Dokumentasi dan Git**: Meminta bantuan menyusun daftar endpoint dan deskripsi fitur pada README, serta penyelesaian konflik *merge* dan perbedaan *line ending*.
+  - **Pemecahan Masalah dan Debugging**: Memanfaatkan AI untuk menelusuri kendala, termasuk urutan daftar pakaian yang tidak sesuai dengan yang diharapkan akibat pengurutan bawaan model, galat *Authentication credentials were not provided* saat dijalankan di Chrome karena peramban tidak mengirimkan header cookie secara manual, ketidaksesuaian versi Dart SDK, serta kegagalan *build* Gradle akibat NDK yang belum terpasang.
+ 
+- **Keterbatasan dan Penyesuaian Manual**:
+  - **Evaluasi Hasil AI**: Rekomendasi AI tidak langsung diterapkan tanpa pemeriksaan. pemeriksaan. Setiap implementasi ditinjau kembali agar sesuai dengan struktur proyek, kebutuhan fungsional, dan konvensi kode yang telah digunakan.
+  - **Konsistensi Aturan Bisnis**: Aturan penghapusan dan perubahan status pada API disamakan dengan perilaku situs web agar data tetap konsisten pada kedua platform.
+  - **Keterbatasan Peramban**: Unggah foto, pengubahan, dan penghapusan memerlukan pengujian pada perangkat Android karena pengiriman cookie sesi pada peramban web berbeda dengan perangkat native.
+  - **Verifikasi dan Pengujian**: Endpoint diuji dengan menjalankan *test* Django pada modul closet, sedangkan fitur pada aplikasi diuji pada perangkat Android dengan akun uji, serta kode diperiksa menggunakan `flutter analyze`.
+ 
+Seluruh keputusan akhir terkait penerapan kode, penyesuaian tampilan, dan integrasi dengan modul lain ditentukan oleh saya sendiri. AI digunakan sebagai alat bantu pengembangan, sedangkan proses pemeriksaan, pengujian, perbaikan, dan tanggung jawab atas hasil akhir tetap berada pada saya.
 
 ### Modul Chat
 
