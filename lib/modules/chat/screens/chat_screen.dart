@@ -25,8 +25,21 @@ class ChatScreen extends StatelessWidget {
   }
 }
 
-class _ConversationListView extends StatelessWidget {
+class _ConversationListView extends StatefulWidget {
   const _ConversationListView();
+
+  @override
+  State<_ConversationListView> createState() => _ConversationListViewState();
+}
+
+class _ConversationListViewState extends State<_ConversationListView> {
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   Future<void> _openRoom(BuildContext context, int id, String title) async {
     final provider = context.read<ConversationsProvider>();
@@ -80,16 +93,24 @@ class _ConversationListView extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
           child: TextField(
+            controller: _searchController,
             onChanged: provider.setQuery,
             decoration: InputDecoration(
               hintText: 'Search conversations',
               prefixIcon: const Icon(Icons.search),
-              filled: true,
-              fillColor: AppColors.surface,
-              contentPadding: const EdgeInsets.symmetric(vertical: 8),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
+              suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _searchController,
+                builder: (context, value, _) {
+                  if (value.text.isEmpty) return const SizedBox.shrink();
+                  return IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      _searchController.clear();
+                      provider.setQuery('');
+                      FocusScope.of(context).unfocus();
+                    },
+                  );
+                },
               ),
             ),
           ),
