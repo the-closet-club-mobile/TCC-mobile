@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
@@ -14,12 +16,21 @@ class ClosetScreen extends StatefulWidget {
   State<ClosetScreen> createState() => _ClosetScreenState();
 }
 
-class _ClosetScreenState extends State<ClosetScreen> {
+class _ClosetScreenState extends State<ClosetScreen>
+    with WidgetsBindingObserver {
+  /// How often the list quietly re-checks the server for changes.
+  static const _pollInterval = Duration(seconds: 10);
+
   late final ClosetService _service;
   final TextEditingController _search = TextEditingController();
   List<Clothing> _items = [];
   String _status = ''; // '' = All
+  String _query = ''; // last submitted search; the text field may be ahead of it
   bool _loading = true;
+  bool _fetching = false;
+  bool _appActive = true;
+  int _loadVersion = 0;
+  Timer? _poller;
   String? _error;
   bool _needsLogin = false;
 
@@ -27,35 +38,74 @@ class _ClosetScreenState extends State<ClosetScreen> {
   void initState() {
     super.initState();
     _service = ClosetService(context.read<CookieRequest>());
+    WidgetsBinding.instance.addObserver(this);
     _load();
+    _poller = Timer.periodic(_pollInterval, (_) {
+      if (!mounted || !_appActive || _loading || _fetching) return;
+      // Skip while the detail or form screen is open on top of this one.
+      if (ModalRoute.of(context)?.isCurrent != true) return;
+      _load(silent: true);
+    });
   }
 
   @override
   void dispose() {
+    _poller?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
     _search.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-      _needsLogin = false;
-    });
-    try {
-      final items = await _service.fetchItems(q: _search.text, status: _status);
-      if (!mounted) return;
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appActive = state == AppLifecycleState.resumed;
+    if (_appActive && mounted) _load(silent: true); // catch up after returning
+  }
+
+  /// Cheap fingerprint so a silent refresh only rebuilds when something changed.
+  String _signature(List<Clothing> items) => items
+      .map((i) =>
+          '${i.id}|${i.name}|${i.photo}|${i.size}|${i.condition}|${i.status}|${i.lockReason}')
+      .join(';');
+
+  /// [silent] refreshes in the background: no spinner, and a brief network
+  /// failure keeps the data already on screen instead of showing an error.
+  Future<void> _load({bool silent = false}) async {
+    if (silent && _fetching) return;
+    final version = ++_loadVersion;
+    _fetching = true;
+    if (!silent) {
       setState(() {
-        _items = items;
-        _loading = false;
+        _query = _search.text;
+        _loading = true;
+        _error = null;
+        _needsLogin = false;
       });
+    }
+    try {
+      final items = await _service.fetchItems(q: _query, status: _status);
+      if (!mounted || version != _loadVersion) return;
+      final changed = _loading ||
+          _error != null ||
+          _signature(items) != _signature(_items);
+      if (changed) {
+        setState(() {
+          _items = items;
+          _error = null;
+          _needsLogin = false;
+          _loading = false;
+        });
+      }
     } on ClosetException catch (e) {
-      if (!mounted) return;
+      if (!mounted || version != _loadVersion) return;
+      if (silent && !e.unauthorized) return;
       setState(() {
         _needsLogin = e.unauthorized;
         _error = e.message;
         _loading = false;
       });
+    } finally {
+      if (version == _loadVersion) _fetching = false;
     }
   }
 
@@ -178,7 +228,7 @@ class _ClosetScreenState extends State<ClosetScreen> {
       );
     }
     if (_items.isEmpty) {
-      final filtered = _search.text.trim().isNotEmpty || _status.isNotEmpty;
+      final filtered = _query.trim().isNotEmpty || _status.isNotEmpty;
       return _message(filtered
           ? 'No items match your search.'
           : 'Your closet is empty. Tap "Add item" to start.');
