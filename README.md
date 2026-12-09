@@ -52,8 +52,11 @@ Kanal interaksi sosial utama yang menampilkan inspirasi busana harian dan pakaia
 
 ### 3. Lemari Digital (*My Closet*) (`closet`)
 Ruang personal bagi setiap pengguna terdaftar untuk menginventarisasi pakaian mereka.
-- Operasi CRUD pakaian dengan foto dan deskripsi kondisi.
-- Pengaturan status pakaian: koleksi pribadi, tersedia untuk barter, atau sudah terbarter.
+- Daftar pakaian dalam bentuk grid berisi foto, nama, ukuran, kondisi, dan status ketersediaan, lengkap dengan pencarian, filter status, dan *pull-to-refresh*.
+- Operasi CRUD pakaian: menambah pakaian dengan foto dari galeri atau kamera, mengubah data dan foto, mengubah status ketersediaan, serta menghapus pakaian.
+- Status pakaian: koleksi pribadi, tersedia untuk barter, barter dengan tambahan biaya (*top-up*), diberikan gratis, dan sudah terbarter. Pakaian yang sedang dalam proses swap atau sudah ditukar terkunci sehingga tidak dapat dihapus atau diubah statusnya.
+- Katalog publik: pengguna lain dapat melihat pakaian yang sedang ditawarkan melalui profil publik pemiliknya.
+- Tombol *View Closet* pada kartu swap di chat membuka katalog publik lawan bicara.
 
 ### 4. Percakapan Langsung (*Chat*) (`chat`)
 
