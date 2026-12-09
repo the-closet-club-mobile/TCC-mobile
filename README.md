@@ -192,22 +192,30 @@ Endpoint `GET /api/feed/posts/`, `GET /api/feed/posts/<id>/`, dan `/api/feed/sta
 ### Tamu, Login, dan Feed
 Tanpa login, pengguna tetap dapat menjelajahi konten publik. Fitur yang membutuhkan akun mengarahkan pengguna untuk login. Setelah login, pengguna dapat menjelajahi feed, memakai pencarian dan filter, melihat detail postingan, dan menekan *Interested* untuk membuka chat dengan pemilik pakaian.
  
-![Alur tamu, login, dan feed](docs/gifs/flow-feed.gif)
+<p align="center">
+  <img src="docs/gifs/flow-feed.gif" width="240" alt="Alur tamu, login, dan feed">
+</p>
  
 ### Lemari Digital (My Closet)
 Menambah pakaian dengan foto, melihat detail, mengubah status ketersediaan, lalu menghapus pakaian.
  
-![Alur My Closet](docs/gifs/flow-closet.gif)
+<p align="center">
+  <img src="docs/gifs/flow-closet.gif" width="240" alt="Alur My Closet">
+</p>
  
 ### Alur Swap / Barter
 Dari pengajuan swap, permintaan masuk dan keluar, hingga kesepakatan di kartu swap pada chat.
  
-![Alur swap](docs/gifs/flow-swap.gif)
+<p align="center">
+  <img src="docs/gifs/flow-swap.gif" width="240" alt="Alur swap">
+</p>
  
 ### Ruang Percakapan (Chat)
 Daftar percakapan, pengiriman pesan, dan berbagi lokasi.
  
-![Alur chat](docs/gifs/flow-chat.gif)
+<p align="center">
+  <img src="docs/gifs/flow-chat.gif" width="240" alt="Alur chat">
+</p>
  
 ### Profil Pengguna dan Ulasan Reputasi
 <p align="center">
@@ -217,7 +225,9 @@ Daftar percakapan, pengiriman pesan, dan berbagi lokasi.
 ### Sinkronisasi Data Mobile dan Web
 Data yang ditambahkan dari aplikasi langsung muncul di situs web, karena keduanya memakai basis data Django yang sama.
  
-![Sinkronisasi mobile dan web](docs/gifs/flow-web-mobile-sync.gif)
+<p align="center">
+  <img src="docs/gifs/flow-web-mobile-sync.gif" alt="Sinkronisasi mobile dan web">
+</p>
  
 ---
 
