@@ -136,13 +136,18 @@ Seluruh *endpoint* pada modul Chat menerapkan autentikasi sehingga hanya dapat d
 
 | Method | Endpoint | Fungsi |
 |---|---|---|
-| GET | `/api/accounts/users/` | Daftar seluruh pengguna yang terdaftar, diurutkan berdasarkan username. |
-| GET, PUT, PATCH | `/api/accounts/profile/` | Melihat dan memperbarui profil pengguna yang sedang login (wajib login). |
-| GET | `/api/accounts/users/<username>/` | Detail profil publik pengguna berdasarkan username. |
-| GET | `/api/accounts/users/<username>/reviews/` | Daftar ulasan (review) yang diterima oleh pengguna tertentu, terbaru lebih dulu. |
-| GET | `/api/accounts/verification/` | Melihat status pengajuan verifikasi akun pengguna yang sedang login (wajib login). |
+| POST | `/api/accounts/auth/register/` | Mendaftarkan akun pengguna baru beserta unggahan foto profil opsional. |
+| POST | `/api/accounts/auth/login/` | Melakukan autentikasi pengguna dan membuat sesi login (*session cookie*). |
+| POST | `/api/accounts/auth/logout/` | Menghapus sesi login pengguna yang sedang aktif. |
+| GET | `/api/accounts/users/` | Mengambil daftar seluruh pengguna yang terdaftar, diurutkan berdasarkan *username*. |
+| GET, PUT, PATCH | `/api/accounts/profile/` | Melihat dan memperbarui data profil pengguna yang sedang login (termasuk foto profil, bio, dan lokasi). |
+| POST | `/api/accounts/delete/` | Menghapus akun pengguna secara permanen setelah konfirmasi *username* dan kata sandi. |
+| GET | `/api/accounts/users/<username>/` | Melihat detail profil publik pengguna lain berdasarkan *username*. |
+| GET | `/api/accounts/users/<username>/reviews/` | Mengambil daftar ulasan (*review*) yang diterima oleh pengguna tertentu, diurutkan dari yang terbaru. |
+| POST | `/api/accounts/reviews/<review_id>/edit/` | Mengubah isi ulasan dan *rating* (1–5) milik sendiri dalam batas waktu 24 jam setelah ulasan dikirim. |
+| GET, POST | `/api/accounts/verification/` | Melihat status pengajuan verifikasi (`GET`) serta mengajukan permohonan verifikasi akun centang biru (`POST`). |
 
-Endpoint `/api/accounts/profile/` dan `/api/accounts/verification/` hanya dapat diakses setelah login. Endpoint autentikasi (login, register, logout), pengajuan verifikasi, hapus akun, serta tambah dan ubah ulasan menyusul sebelum pengumpulan akhir.
+Seluruh *endpoint* pengelolaan profil, hapus akun, pengajuan verifikasi, serta pengeditan ulasan hanya dapat diakses oleh pengguna yang telah login (*authenticated*).
 
 ---
 
@@ -165,14 +170,18 @@ Endpoint selain katalog publik hanya dapat diakses setelah login.
 
 | Method | Endpoint | Fungsi |
 |---|---|---|
-| GET | `/swap/api/items/` | Mengambil barang pengguna lain yang tersedia untuk barter; barang yang sudah direservasi dan pengguna yang saling memblokir tidak ditampilkan. |
-| POST | `/swap/api/requests/` | Mengajukan swap dengan JSON `{"requested_item": <id>}`. Permintaan aktif yang sama dikembalikan tanpa membuat duplikat. |
-| GET | `/swap/api/requests/incoming/` | Mengambil permintaan swap masuk milik pengguna yang sedang login. |
-| GET | `/swap/api/requests/outgoing/` | Mengambil permintaan swap keluar milik pengguna yang sedang login. |
+| GET | `/swap/api/items/` | Mengambil daftar barang pengguna lain yang tersedia untuk barter; barang yang sudah direservasi dan pengguna yang saling memblokir tidak ditampilkan. |
+| POST | `/swap/api/requests/` | Mengajukan permintaan *swap* baru dengan payload JSON `{"requested_item": <id>}`. Permintaan aktif yang sama dikembalikan tanpa membuat duplikat. |
+| GET | `/swap/api/requests/incoming/` | Mengambil daftar permintaan *swap* masuk milik pengguna yang sedang login. |
+| GET | `/swap/api/requests/outgoing/` | Mengambil daftar permintaan *swap* keluar milik pengguna yang sedang login. |
+| GET | `/swap/api/requests/<id>/counter/` | Mengambil pilihan barang untuk *counter-offer* beserta informasi barang yang diminta. |
+| POST | `/swap/api/requests/<id>/counter/` | Mengirim *counter-offer* dengan data `offered_item`, serta `top_up_payer` dan `top_up_amount` apabila terdapat tambahan *top-up*. |
+| POST | `/swap/api/requests/<id>/actions/<action>/` | Menjalankan aksi transaksi (`accept`, `decline`, `cancel`, `start`, `complete`, atau `keep`) sesuai status transaksi dan peran pengguna. |
+| POST | `/swap/api/requests/<id>/review/` | Mengirimkan ulasan setelah transaksi *swap* berstatus selesai (*Completed*), dengan field `rating` dan `komentar`. |
+| GET | `/swap/api/interests/` | Mengambil daftar *Interested*, mencakup data barang, status ketersediaan, serta ID dan status *request* yang aktif. |
+| POST | `/swap/api/interests/<id>/remove/` | Menghapus barang dari daftar *Interested* tanpa membatalkan permintaan *swap* yang sudah ada. |
 
-Seluruh endpoint Swap wajib login. Dari tab Swap, pengguna memilih **New swap**, memilih barang, lalu mengonfirmasi pengajuan. Backend memakai logika pengajuan yang sama dengan website dan membuat kartu Swap di Chat. Setelah berhasil, aplikasi memuat ulang tab Outgoing. Pemilihan barang penukar belum tersedia pada tahap ini.
-
-Endpoint daftar barang dan pengajuan memerlukan backend yang sudah memuat perubahan API terbaru. Untuk mencoba dengan backend lokal melalui Android Emulator, gunakan `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000`.
+Seluruh *endpoint* pada modul Swap wajib login (*authenticated*). Dari tab Swap, pengguna dapat menelusuri barang yang tersedia, menandai barang pada daftar *Interested*, mengajukan *swap* baru, merespons atau mengajukan *counter-offer*, memperbarui status pertukaran hingga selesai, serta memberikan ulasan transaksi.
 
 ### Daftar Endpoint Modul Feed
 
@@ -304,6 +313,13 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000
 |---|---|---|
 | **Kerangka Aplikasi dan Navigasi** | Faiz Yusuf Elriki | Pengembangan struktur direktori berbasis modul, implementasi navigasi bawah (*bottom navigation*), konfigurasi tema warna dan tipografi TCC melalui `app_theme.dart`, pengaturan alamat server melalui `api_config.dart`, integrasi ikon aplikasi, serta penyediaan mekanisme pengelolaan sesi bersama menggunakan `CookieRequest`. |
 
+### Pembagian Tugas Non-Modul (Dokumentasi & Publikasi)
+
+| Peran / Tugas | Kontributor | Deskripsi Tanggung Jawab |
+|---|---|---|
+| **Penyusunan Dokumentasi (`README.md`)** | Ria Lavenia Kharissa | Menyusun, merapikan, dan melengkapi struktur dokumentasi proyek pada repositori GitHub. |
+| **Produksi Video Promosi & Demonstrasi** | Nauval Adiva Daneshwara & Naila Husna Teguh Suasono | Merancang alur demonstrasi video promosi gabungan yang menampilkan fungsionalitas aplikasi *mobile* dan situs web The Closet Club. |
+| **Dokumentasi Visual & Aset Demonstrasi (*Screenshot* & *GIF*)** | Nadya Alyssa Azzahra | Mengambil tangkapan layar (*screenshot*) antarmuka setiap modul, serta merekam animasi demonstrasi fitur (*GIF*) untuk disematkan pada `README.md`. |
 ---
 
 ## Desain Proyek
@@ -326,7 +342,7 @@ Backend The Closet Club telah dideploy dan dapat diakses publik melalui Platform
 
 ## AI Disclosure
 
-### 2. Modul Feed
+### Modul Feed
 
 - **Nama & NPM**: Nauval Adiva Daneshwara — 2506623074
 - **Tool AI**: Claude (Anthropic)
@@ -350,7 +366,34 @@ AI membantu memberikan alternatif pendekatan dan penjelasan teknis selama proses
 
 Seluruh keputusan terkait desain akhir, implementasi fitur, dan integrasi modul ditentukan oleh saya sendiri. AI digunakan sebagai alat bantu pengembangan, sedangkan proses evaluasi, pengujian, dan tanggung jawab atas hasil akhir tetap berada pada saya.
 
-### 4. Modul Chat
+
+### Modul Login, Profile, & Reputation
+
+- **Nama & NPM**: Ria Lavenia Kharissa — 2506543905
+- **Tool AI**: Gemini 
+- **Link Chat**: https://share.gemini.google/kmIpe2wMRvUS
+
+Dalam pengembangan modul Login, Profile, & Reputation (`accounts`) pada aplikasi mobile, saya memanfaatkan AI sebagai sarana konsultasi teknis untuk memahami arsitektur aplikasi, merancang integrasi antara Flutter dan Django REST Framework (DRF), serta membantu proses implementasi dan pemecahan masalah. Pemanfaatan AI mencakup perencanaan struktur layar autentikasi dan profil, pengembangan *endpoint* API akun, pengelolaan sesi pengguna, hingga integrasi tampilan ulasan serta profil publik yang sebelumnya telah tersedia pada versi web.
+
+AI membantu memberikan alternatif pendekatan dan penjelasan teknis selama proses pengembangan. Namun, saran yang diberikan tidak selalu dapat langsung diterapkan karena perlu disesuaikan dengan struktur proyek, aturan bisnis dari versi web, serta antarmuka yang dirancang pada Figma. Oleh karena itu, setiap rekomendasi dievaluasi dan disesuaikan secara mandiri sebelum diterapkan ke dalam kode aplikasi.
+
+- **Cakupan Penggunaan**:
+  - **Perencanaan Alur dan Antarmuka Modul**: Memanfaatkan AI untuk memetakan kebutuhan modul `accounts` pada aplikasi mobile berdasarkan fungsionalitas versi web dan rancangan antarmuka Figma. Diskusi juga mencakup penyusunan alur perpindahan layar mulai dari registrasi, login, profil pribadi, edit profil, pengajuan verifikasi, penghapusan akun, hingga profil publik pengguna lain.
+  - **Pengembangan Backend dan REST API**: Meminta bantuan dalam merancang *serializer* serta *view* Django REST Framework pada direktori `accounts/` (`serializers.py`, `api_views.py`, dan `api_urls.py`). Pembahasan mencakup implementasi autentikasi berbasis sesi melalui `CookieRequest`, unggahan foto profil, pembaruan data profil, pengajuan verifikasi akun, penghapusan akun secara permanen, daftar ulasan pengguna, serta pengeditan ulasan dalam batas waktu 24 jam.
+  - **Implementasi Antarmuka Flutter**: Menggunakan AI untuk mempelajari dan menyusun struktur komponen antarmuka pada direktori `lib/modules/auth/screens/`, meliputi `AuthScreen`, `RegisterScreen`, `ProfileScreen`, `EditProfileScreen`, `DeleteAccountScreen`, `PublicProfileScreen`, dan `UserClosetScreen` untuk menampilkan lemari publik pengguna lain.
+  - **Pengelolaan Sesi dan Interaksi Antarmodul**: Berdiskusi mengenai penerapan `CookieRequest` melalui `Provider` untuk menjaga status login tetap konsisten, mekanisme *callback* perpindahan tab otomatis saat login dan logout berhasil, serta penyambungan tombol *View Closet* pada profil publik dengan layanan modul `closet`.
+  - **Pemecahan Masalah dan Debugging**: Memanfaatkan AI untuk menelusuri berbagai kendala selama pengembangan, termasuk penyelesaian konflik penggabungan kode pada `pubspec.yaml`, perbaikan galat respons HTML akibat kekurangan impor (`timedelta` dan `BasicAuthentication`) pada `EditReviewAPIView`, penambahan *field* `reviews_given` pada `UserSerializer`, serta penanganan pemeriksaan `context.mounted` pada proses asinkron di Flutter.
+
+- **Keterbatasan dan Penyesuaian Manual**:
+  - **Evaluasi Hasil AI**: Kode dan rekomendasi yang diberikan AI tidak langsung diterapkan tanpa pemeriksaan. Setiap implementasi ditinjau kembali agar sesuai dengan struktur proyek, kebutuhan fungsional, dan konvensi kode yang telah digunakan.
+  - **Penyesuaian Integrasi Backend dan Frontend**: Penyesuaian dilakukan secara mandiri untuk memastikan komunikasi antara Flutter dan Django berjalan sesuai kebutuhan, termasuk pemetaan respons JSON ke tampilan antarmuka, pengelolaan unggahan foto profil, serta penanganan respons dan pesan kesalahan dari API.
+  - **Konsistensi Logika Bisnis**: Integrasi dengan versi web memerlukan penyesuaian agar aturan terkait penguncian kolom nama dan email bagi akun terverifikasi (`get_fields()`), batas waktu pengeditan ulasan 24 jam, serta validasi penghapusan akun tetap konsisten. Beberapa duplikasi kode hasil saran AI pada `accounts/serializers.py` juga dibersihkan secara manual.
+  - **Pengujian dan Verifikasi Mandiri**: Seluruh implementasi diuji secara mandiri dengan menjalankan aplikasi pada lingkungan lokal maupun peramban (`flutter run -d chrome --web-port 8080`), menguji seluruh alur fitur akun secara menyeluruh, serta menjalankan `flutter analyze` untuk memastikan tidak ada kesalahan maupun peringatan pada kode.
+
+Seluruh keputusan akhir terkait rancangan antarmuka, pemilihan pendekatan implementasi, penyesuaian kode, dan integrasi dengan modul lain ditentukan oleh saya sendiri. AI digunakan sebagai alat bantu pembelajaran dan konsultasi teknis, sedangkan proses pemeriksaan, pengujian, perbaikan, dan tanggung jawab atas hasil akhir implementasi tetap berada pada saya.
+
+
+### Modul Chat
 
 - **Nama & NPM**: Faiz Yusuf Elriki — 2506607921
 - **Tool AI**: Claude (Anthropic), Gemini
@@ -379,6 +422,32 @@ AI membantu memberikan alternatif pendekatan dan penjelasan teknis selama proses
 
 Seluruh keputusan akhir terkait rancangan arsitektur, pemilihan pendekatan implementasi, penyesuaian kode, dan integrasi dengan modul lain ditentukan oleh saya sendiri. AI digunakan sebagai alat bantu pembelajaran dan konsultasi teknis, sedangkan proses pemeriksaan, pengujian, perbaikan, dan tanggung jawab atas hasil akhir implementasi tetap berada pada saya.
 
-### Modul Lainnya
+### Modul Swap / Barter
 
-Diisi oleh penanggung jawab modul masing-masing.
+- **Nama & NPM**: Naila Husna Teguh Suasono — 2506620444
+- **Tool AI**: ChatGPT (OpenAI)
+- **Link Chat**: https://chatgpt.com/share/6b183561-53fc-83ec-be3b-db8232678fe3
+
+Selama pengembangan modul *Swap / Barter* (`swap`) pada aplikasi *mobile*, saya berdiskusi dengan AI untuk memperdalam pemahaman mengenai integrasi Flutter dengan Django REST Framework (DRF), alur pertukaran barang, serta penyesuaian tampilan versi web ke aplikasi *mobile*. Diskusi dilakukan berdasarkan kebutuhan fitur, potongan kode, dan kendala yang ditemukan selama pengerjaan.
+
+Pembahasan tidak hanya mencakup pendekatan implementasi, tetapi juga alasan di baliknya, alternatif penyelesaian masalah, dan cara memeriksa hasil perubahan. Hasil diskusi kemudian ditinjau serta disesuaikan secara mandiri dengan struktur proyek dan kebutuhan modul Swap.
+
+- **Cakupan Penggunaan**:
+  - **Pemahaman Integrasi Backend dan Frontend**: Berdiskusi mengenai hubungan model data Flutter, `SwapService`, *serializer*, dan *endpoint* Django. Pembahasan membantu saya memahami bagaimana data barang, pengguna, status *request*, dan ketentuan pertukaran dikirim serta ditampilkan pada aplikasi.
+  - **Pemahaman Alur Pertukaran**: Mendiskusikan hubungan antara pengiriman *request*, *counter-offer*, penerimaan penawaran, *top-up*, pembatalan, konfirmasi penerimaan, dan *review*. Diskusi juga mencakup perbedaan tindakan yang tersedia bagi pengirim dan penerima pada setiap status transaksi.
+  - **Autentikasi dan Penanganan Kesalahan**: Membahas penggunaan `CookieRequest`, konsistensi alamat backend, serta perbedaan masalah koneksi, autentikasi, dan respons API. Penjelasan tersebut menjadi acuan untuk memeriksa kendala ketika pengguna telah login tetapi halaman Swap belum memperbarui tampilannya.
+  - **Pendampingan Implementasi dan Debugging**: Membahas potongan kode dan *log* yang berkaitan dengan kendala pada modul Swap. AI membantu menjelaskan kemungkinan penyebab, memberikan usulan perubahan kode, dan mendukung perbaikan bagian yang relevan.
+  - **Pengujian Alur Fitur**: Mendiskusikan skenario pengujian manual beserta langkah-langkah pelaksanaannya, mencakup pembatalan dialog, aksi *skip* dan *Undo*, pengiriman *request*, pencarian dan filter, pembaruan status, serta pemberian *review*.
+
+- **Keterbatasan dan Penyesuaian Manual**:
+  - **Evaluasi Rekomendasi**: Saran AI tidak selalu sesuai dengan kondisi proyek. Hasil diskusi diperiksa kembali berdasarkan kode yang tersedia, perilaku aplikasi, dan kebutuhan fitur sebelum dipertahankan.
+  - **Penyesuaian Tampilan**: Saya menentukan arah tampilan dan memberikan revisi terhadap hasil yang belum sesuai, terutama pada tipografi, jarak antarkomponen, susunan tombol, formulir *review*, dan halaman awal Swap.
+  - **Pembatasan Ruang Lingkup**: Pembahasan dan perubahan diarahkan khusus pada modul Swap, sedangkan kendala yang berkaitan dengan modul lain dikoordinasikan kepada anggota tim yang bertanggung jawab.
+  - **Pemeriksaan Berdasarkan Bukti**: Kemungkinan penyebab *error* dari AI diperlakukan sebagai dugaan awal, lalu diverifikasi melalui respons API, *log* terminal, dan pengujian langsung pada aplikasi.
+  - **Verifikasi Hasil**: Pemeriksaan dilakukan melalui tes otomatis, analisis kode, dan pengujian manual menggunakan akun lokal. Karena sebagian pengujian Android terkendala emulator, hasil pengujian pada peramban Chrome tetap dievaluasi dengan mempertimbangkan perbedaan perilaku pada perangkat Android.
+  - **Pengelolaan Perubahan**: Saya meninjau seluruh perubahan yang akan dikirimkan serta menjalankan proses *commit*, *push*, dan pembuatan *pull request* secara mandiri.
+
+Diskusi dengan AI membantu saya memahami hubungan antarbagian dalam modul Swap dan mempertimbangkan penyelesaian masalah selama pengembangan. Penentuan kebutuhan, peninjauan hasil, pengujian manual, koordinasi dengan tim, dan tanggung jawab atas kode yang dikumpulkan tetap berada sepenuhnya pada saya.
+
+---
+
