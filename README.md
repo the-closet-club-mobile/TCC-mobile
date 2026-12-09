@@ -170,6 +170,18 @@ Seluruh endpoint Swap wajib login. Dari tab Swap, pengguna memilih **New swap**,
 
 Endpoint daftar barang dan pengajuan memerlukan backend yang sudah memuat perubahan API terbaru. Untuk mencoba dengan backend lokal melalui Android Emulator, gunakan `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000`.
 
+### Daftar Endpoint Modul Feed
+
+| Method | Endpoint | Fungsi |
+|---|---|---|
+| GET, POST | `/api/feed/posts/` | Melihat daftar postingan outfit (mendukung pencarian, filter, pengurutan, dan paginasi) serta membuat postingan baru (POST wajib login). |
+| GET, DELETE | `/api/feed/posts/<id>/` | Melihat detail satu postingan beserta pakaian yang ditandai, dan menghapus postingan milik sendiri (DELETE wajib login). |
+| POST | `/api/feed/posts/<id>/like/` | Menyukai atau membatalkan suka pada sebuah postingan (wajib login). |
+| GET | `/api/feed/my-clothes/` | Daftar pakaian milik pengguna yang sedang login, untuk ditandai pada postingan baru (wajib login). |
+| GET | `/api/feed/stats/` | Jumlah outfit, pakaian yang ditawarkan, dan anggota untuk banner Feed. |
+
+Endpoint `GET /api/feed/posts/`, `GET /api/feed/posts/<id>/`, dan `/api/feed/stats/` dapat diakses tanpa login. Pembuatan dan penghapusan postingan, like, serta `/api/feed/my-clothes/` hanya dapat diakses setelah login. Daftar postingan menerima parameter `q` (caption, username, atau nama pakaian), `sort` (`new`, `popular`, `oldest`), `size`, `condition`, dan `offer` (boleh diulang), serta `page` (9 postingan per halaman). Pembuatan postingan memakai `multipart/form-data` dengan field `image`, `caption`, dan `clothes`.
+
 ---
 
 ## Teknologi dan API
