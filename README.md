@@ -345,8 +345,8 @@ Backend The Closet Club telah dideploy dan dapat diakses publik melalui Platform
 ### Modul Feed
 
 - **Nama & NPM**: Nauval Adiva Daneshwara — 2506623074
-- **Tool AI**: Claude (Anthropic)
-- **Link Chat**: (isi dengan tautan *share* percakapan)
+- **Tool AI**: ChatGPT
+- **Link Chat**: (https://chatgpt.com/share/6b196267-7074-83ec-807d-479c316a2317)
 
 Dalam pengembangan modul Feed, saya menggunakan AI sebagai alat bantu untuk menerjemahkan rancangan Figma dan fungsionalitas Feed versi web ke dalam aplikasi mobile berbasis Flutter. AI dimanfaatkan untuk membantu proses pengembangan tampilan, pengolahan data postingan, integrasi fitur, serta penyesuaian pengalaman pengguna agar sesuai dengan kebutuhan aplikasi.
 
